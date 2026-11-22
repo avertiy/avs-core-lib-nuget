@@ -22,7 +22,7 @@ public readonly record struct UnixTime(long Timestamp) : IComparable<UnixTime> /
     public DateTimeOffset LocalDateTime => Utc.ToLocalTime();
 
     public UnixTime(DateTime dateTime)
-    : this(dateTime.ToUnixTimeMs())
+    : this(dateTime.ToUnixTime(TimeUnit.Milliseconds))
     {
     }
 

@@ -22,6 +22,9 @@ namespace AVS.CoreLib.Abstractions.Rest
 
         public static bool AddOptional(this IParametersCollection parameters, string key, int value)
         {
+            if (value == 0)
+                return false;
+
             parameters.Add(key, value);
             return true;
         }

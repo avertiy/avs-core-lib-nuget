@@ -19,19 +19,8 @@ namespace AVS.CoreLib.Abstractions.Rest
 
         byte[] Sign(string payload, out byte[] bytes);
 
-        byte[] ComputeHash(byte[] bytes);
-    }
-
-    public static class AuthenticatorExtensions
-    {
-        public static string GetSignature(this IAuthenticator authenticator, string payload, EncodingType encodingType = EncodingType.Base64)
-        {
-            var bytes = authenticator.Sign(payload);
-            var signature = encodingType == EncodingType.Base64
-                ? Convert.ToBase64String(bytes)
-                : Convert.ToHexString(bytes);
-            return signature;
-        }
+        //byte[] ComputeHash(byte[] bytes);
+        string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64);
     }
 
     public enum EncodingType

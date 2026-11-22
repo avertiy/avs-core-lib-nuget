@@ -66,6 +66,31 @@ namespace AVS.CoreLib.REST
             bytes = Encoding.GetBytes(payload);
             return ComputeHash(bytes);
         }
+
+        public string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64)
+        {
+            var bytes = Sign(payload);
+            var signature = encodingType == EncodingType.Base64
+                ? Convert.ToBase64String(bytes)
+                : Convert.ToHexString(bytes);
+            return signature;
+        }
+
+        public string GetSignature(string payload, out string encodedPayload, EncodingType encodingType = EncodingType.Base64)
+        {
+            var bytes = Sign(payload, out var payloadBytes);
+
+            if (encodingType == EncodingType.Base64)
+            {
+                encodedPayload = Convert.ToBase64String(payloadBytes);
+                return Convert.ToBase64String(bytes);
+            }
+            else
+            {
+                encodedPayload = Convert.ToHexString(payloadBytes);
+                return Convert.ToHexString(bytes);
+            }
+        }
     }
 
     public class HMACSHA512Authenticator : Authenticator<HMACSHA512>

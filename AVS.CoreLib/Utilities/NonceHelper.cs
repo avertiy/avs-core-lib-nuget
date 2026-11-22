@@ -1,9 +1,6 @@
 ﻿using System;
-using System.Globalization;
 using System.Numerics;
-using System.Threading;
 using AVS.CoreLib.Abstractions;
-using AVS.CoreLib.Dates;
 using AVS.CoreLib.Guards;
 
 namespace AVS.CoreLib.Utilities
@@ -11,7 +8,10 @@ namespace AVS.CoreLib.Utilities
     public static class NonceHelper
     {
         private static object _lockObj = new object();
-        private static BigInteger CurrentHttpPostNonce { get; set; }
+        private static BigInteger _lastNonce;
+        private static long _lastTonce;
+        private static long _lastTonceInSeconds;
+
         /// <summary>
         /// returns an incremental numerical value (>0) as string.
         /// The incremental means value never reiterate or decrease.
@@ -23,17 +23,18 @@ namespace AVS.CoreLib.Utilities
         /// </remarks>
         public static BigInteger GetNonce(DateTime? time = null)
         {
-            var totalMilliseconds = (time ?? DateTimeProvider.GetTime()).Subtract(UnixEpoch.Start).TotalMilliseconds;
-            var newHttpPostNonce = new BigInteger(Math.Round(totalMilliseconds * 1000, MidpointRounding.AwayFromZero));
-            if (newHttpPostNonce > CurrentHttpPostNonce)
+            var dateTime = time ?? DateTimeProvider.GetTime();
+            var nanoseconds = dateTime.Subtract(DateTime.UnixEpoch).TotalNanoseconds;
+            var nonce = new BigInteger(Math.Round(nanoseconds, MidpointRounding.AwayFromZero));
+
+            lock (_lockObj)
             {
-                CurrentHttpPostNonce = newHttpPostNonce;
+                if (nonce < _lastNonce)
+                    nonce = _lastNonce + 1;
+
+                _lastNonce = nonce;
+                return nonce;
             }
-            else
-            {
-                CurrentHttpPostNonce += 1;
-            }
-            return CurrentHttpPostNonce;
         }
 
         /// <summary>
@@ -45,11 +46,70 @@ namespace AVS.CoreLib.Utilities
         /// `tonce` is a unique identifier based on the current time expressed as the number of milliseconds since unix epoch.
         /// It is used to ensure that each request is unique, even if multiple requests are made in quick succession.
         /// </remarks>
+        [Obsolete("Use GetTonce(serverTime:timestamp)")]
         public static long GetTonce(bool inMilliseconds = true, DateTime? time = null)
         {
             var offset = time == null ? DateTimeOffset.UtcNow : new DateTimeOffset(time.Value);
-            return inMilliseconds ? offset.ToUnixTimeMilliseconds() : offset.ToUnixTimeSeconds();
+
+            if (inMilliseconds)
+            {
+                var tonce = offset.ToUnixTimeMilliseconds();
+
+                lock (_lockObj)
+                {
+                    if (tonce < _lastTonce)
+                        tonce = _lastTonce + 1;
+
+                    _lastNonce = tonce;
+                    return tonce;
+                }
+            }
+            else
+            {
+                var tonce = offset.ToUnixTimeMilliseconds();
+
+                lock (_lockObj)
+                {
+                    if (tonce < _lastTonceInSeconds)
+                        tonce = _lastTonceInSeconds + 1;
+
+                    _lastTonceInSeconds = tonce;
+                    return tonce;
+                }
+            }
         }
+
+        /// <summary>
+        /// Returns tonce based on a given server time (unix timestamp)
+        /// </summary>
+        public static long GetTonce(long serverTime, bool inMilliseconds = true)
+        {
+            var tonce = serverTime;
+
+            if (inMilliseconds)
+            {
+                lock (_lockObj)
+                {
+                    if (tonce < _lastTonce)
+                        tonce = _lastTonce + 1;
+
+                    _lastNonce = tonce;
+                    return tonce;
+                }
+            }
+            else
+            {
+                lock (_lockObj)
+                {
+                    if (tonce < _lastTonceInSeconds)
+                        tonce = _lastTonceInSeconds + 1;
+
+                    _lastTonceInSeconds = tonce;
+                    return tonce;
+                }
+            }
+        }
+
         /// <summary>
         /// returns number of milliseconds / seconds elapsed since unix epoch in hexadecimal format
         /// </summary>
@@ -60,7 +120,7 @@ namespace AVS.CoreLib.Utilities
         }
 
         /// <summary>
-        /// Generates an identifier based on Tonce
+        /// Generates an identifier based on Nonce
         /// </summary>
         public static string GenerateId(int length, bool hex = true)
         {
@@ -74,17 +134,6 @@ namespace AVS.CoreLib.Utilities
                 var str = hex ? nonce.ToString("X") : nonce.ToString();
                 return length >= str.Length ? str : str.Substring(str.Length - length);
             }
-        }
-
-        /// <summary>
-        /// returns number of milliseconds elapsed since unix epoch
-        /// <see cref="DateTimeOffset.ToUnixTimeMilliseconds"/>
-        /// (based on <see cref="DateTimeOffset.UtcNow"/>)
-        /// </summary>
-        public static long GetUnixTimestamp(bool inMilliseconds = true)
-        {
-            var time = DateTimeOffset.UtcNow;
-            return inMilliseconds ? time.ToUnixTimeMilliseconds() : time.ToUnixTimeSeconds();
         }
     }
 }

@@ -109,7 +109,7 @@ public readonly struct TimeRange
 
     public static implicit operator TimeRange(DateRange dateRange)
     {
-        return new TimeRange(dateRange.From.ToUnixTimeMs(), dateRange.To.ToUnixTimeMs());
+        return new TimeRange(dateRange.From.ToUnixTime(TimeUnit.Milliseconds), dateRange.To.ToUnixTime(TimeUnit.Milliseconds));
     }
 
     public static bool TryParseExact(string str, out TimeRange range)

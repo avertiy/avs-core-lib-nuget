@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Globalization;
-using AVS.CoreLib.Guards;
 
 namespace AVS.CoreLib.Dates
 {
@@ -25,8 +24,8 @@ namespace AVS.CoreLib.Dates
         public static DateTime FromUnixTimestamp(long timestamp)
         {
             return timestamp < MILI_SECONDS_THRESHOLD
-                ? UnixEpoch.Start.AddSeconds(timestamp)
-                : UnixEpoch.Start.AddMilliseconds(timestamp);
+                ? DateTime.UnixEpoch.AddSeconds(timestamp)
+                : DateTime.UnixEpoch.AddMilliseconds(timestamp);
         }
 
         public static DateTimeOffset GetDateTimeOffset(long timestamp)
@@ -39,15 +38,15 @@ namespace AVS.CoreLib.Dates
         public static DateTime FromUnixTimestamp(double value)
         {
             return value > MILI_SECONDS_THRESHOLD
-                ? UnixEpoch.Start.AddMilliseconds(value)
-                : UnixEpoch.Start.AddSeconds(value);
+                ? DateTime.UnixEpoch.AddMilliseconds(value)
+                : DateTime.UnixEpoch.AddSeconds(value);
         }
 
         public static DateTime FromUnixTimestamp(ulong value)
         {
             return value < MILI_SECONDS_THRESHOLD 
-                ? UnixEpoch.Start.AddSeconds(value)
-                : UnixEpoch.Start.AddMilliseconds(value);
+                ? DateTime.UnixEpoch.AddSeconds(value)
+                : DateTime.UnixEpoch.AddMilliseconds(value);
         }
 
         public static bool IsInMilliseconds(long time)
@@ -82,7 +81,7 @@ namespace AVS.CoreLib.Dates
         /// </summary>
         public static string ToISO8601(long timestamp)
         {
-            var date = UnixEpoch.Start;
+            var date = DateTime.UnixEpoch;
             if (timestamp > MICRO_SECONDS_THRESHOLD)
                 date = date.AddMicroseconds(timestamp);
             else if (timestamp > MILI_SECONDS_THRESHOLD)
@@ -93,15 +92,16 @@ namespace AVS.CoreLib.Dates
             var iso8601 = date.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
             return iso8601;
         }
-    }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    public enum TimeUnit
-    {
-        Seconds = 0,
-        Milliseconds = 1,
-        Microseconds = 2,
+        /// <summary>
+        /// returns number of milliseconds elapsed since unix epoch
+        /// <see cref="DateTimeOffset.ToUnixTimeMilliseconds"/>
+        /// (based on <see cref="DateTimeOffset.UtcNow"/>)
+        /// </summary>
+        public static long GetUnixTimestamp(bool inMilliseconds = true)
+        {
+            var time = DateTimeOffset.UtcNow;
+            return inMilliseconds ? time.ToUnixTimeMilliseconds() : time.ToUnixTimeSeconds();
+        }
     }
 }

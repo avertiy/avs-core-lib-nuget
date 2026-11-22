@@ -7,9 +7,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Extensions.Web;
+using AVS.CoreLib.Json;
 using AVS.CoreLib.REST.Extensions;
 using AVS.CoreLib.Utilities;
-
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 namespace AVS.CoreLib.REST.RequestBuilders
 {
     /// <summary>
@@ -84,6 +85,13 @@ namespace AVS.CoreLib.REST.RequestBuilders
             foreach (var kp in request.Headers)
                 requestMessage.Headers.Add(kp.Key, kp.Value);
         }
+
+        protected StringContent GetStringContent(string payload, Encoding encoding, string mediaType = "application/json")
+
+        {
+            return new StringContent(payload, encoding, mediaType);
+        }
+
     }
 
     public static class MediaTypes
@@ -120,3 +128,4 @@ namespace AVS.CoreLib.REST.RequestBuilders
         }
     }
 }
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
