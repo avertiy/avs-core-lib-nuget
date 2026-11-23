@@ -3,11 +3,28 @@ using System.Net;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Extensions.Web;
+using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
 using AVS.CoreLib.REST.Helpers;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.RequestBuilders
 {
+    /// <summary>
+    /// Build <see cref="HttpWebRequest"/> by <seealso cref="IEndpoint"/> specification
+    /// if endpoint is private (require the request to be signed) uses <see cref="IAuthenticator"/> to sign the request 
+    /// </summary>
+    public interface IHttpRequestBuilder
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        HttpWebRequest Build(IRequest request);
+        /// <summary>
+        /// 
+        /// </summary>
+        void SwitchKeys(ApiKeys keys);
+    }
+
     /// <summary>
     /// build <see cref="HttpWebRequest"/> for public/private endpoints by <see cref="IEndpoint"/> specification
     /// </summary>
@@ -18,11 +35,14 @@ namespace AVS.CoreLib.REST.RequestBuilders
         /// <summary>
         /// Gets or sets the proxy information of the <see cref="HttpWebRequest"/>
         /// </summary>
-        public IWebProxy Proxy { get; set; }
+        public IWebProxy? Proxy { get; set; }
         public bool AddCommandToRequestData { get; set; }
         public bool UseTonce { get; set; }
         public bool OrderQueryStringParameters { get; set; }
 
+        /// <summary>
+        /// 
+        /// </summary>
         public HttpRequestBuilder(IAuthenticator authenticator)
         {
             Authenticator = authenticator;
@@ -40,9 +60,9 @@ namespace AVS.CoreLib.REST.RequestBuilders
             }
         }
 
-        public void SwitchKeys(string publicKey, string privateKey, string? password = null)
+        public void SwitchKeys(ApiKeys keys)
         {
-            Authenticator.SetKeys(publicKey, privateKey, password);
+            Authenticator.Switch(keys);
         }
 
         protected virtual HttpWebRequest CreateHttpRequest(IRequest request)
@@ -126,9 +146,9 @@ namespace AVS.CoreLib.REST.RequestBuilders
         /// <summary>
         /// 
         /// </summary>
-        public void SwitchKeys(string publicKey, string privateKey, string? password = null)
+        public void SwitchKeys(ApiKeys keys)
         {
-            Authenticator.SetKeys(publicKey, privateKey, password);
+            Authenticator.Switch(keys);
         }
 
         /// <summary>

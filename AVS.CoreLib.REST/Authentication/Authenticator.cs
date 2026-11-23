@@ -1,17 +1,39 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Text;
-using AVS.CoreLib.Abstractions.Rest;
+using AVS.CoreLib.Extensions.Enums;
 #pragma warning disable CS1591
-namespace AVS.CoreLib.REST
+namespace AVS.CoreLib.REST.Authentication
 {
+    public interface IAuthenticator
+    {
+        Encoding Encoding { get; set; }
+        ApiKeys? Keys { get; }
+
+        string PublicKey { get; }
+        string? Password { get; }
+        void Switch(ApiKeys keys);
+
+        /// <summary>
+        /// sign data an returns signature hash
+        /// </summary>
+        byte[] Sign(string payload);
+
+        byte[] Sign(string payload, out byte[] bytes);
+
+        string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64);
+    }
+
     public class Authenticator<TAlgorithm> : IAuthenticator
         where TAlgorithm : KeyedHashAlgorithm, new()
     {
         private object _lock = new();
-        public string PublicKey { get; private set; }
-        public string PrivateKey { get; private set; }
-        public string? Password { get; private set; }
+        public ApiKeys? Keys { get; protected set; }
+
+        public string Name => Keys?.Name ?? string.Empty;
+        public string PublicKey => Keys?.PublicKey ?? string.Empty;
+        public string PrivateKey => Keys?.PrivateKey ?? string.Empty;
+        public string? Password => Keys?.Password;
 
         public Encoding Encoding { get; set; } = Encoding.ASCII;
         protected TAlgorithm Encryptor { get; }
@@ -19,32 +41,23 @@ namespace AVS.CoreLib.REST
         public Authenticator()
         {
             Encryptor = new TAlgorithm();
-            PublicKey = string.Empty;
-            PrivateKey = string.Empty;
-            Password = null;
         }
 
-        public Authenticator(string publicKey, string privateKey, string? password = null)
+        public Authenticator(ApiKeys keys)
         {
             Encryptor = new TAlgorithm();
-            PublicKey = publicKey;
-            PrivateKey = privateKey;
-            Password = password;
-            Encryptor.Key = Encoding.GetBytes(privateKey);
+            Switch(keys);
         }
-
-        public void SetKeys(string publicKey, string privateKey, string? password = null)
+      
+        public void Switch(ApiKeys keys)
         {
-            if (string.IsNullOrEmpty(privateKey))
+            if (Keys != null  && Keys.Equals(keys))
                 return;
 
-            if (PublicKey == publicKey)
-                return;
-
-            PublicKey = publicKey;
-            PrivateKey = privateKey;
-            Password = password;
-            Encryptor.Key = Encoding.GetBytes(privateKey);
+            Keys = keys;
+            Encryptor.Key = keys.PrivateKey == null 
+                ? []
+                : Encoding.GetBytes(keys.PrivateKey);
         }
 
         public virtual byte[] ComputeHash(byte[] bytes)
@@ -95,14 +108,20 @@ namespace AVS.CoreLib.REST
 
     public class HMACSHA512Authenticator : Authenticator<HMACSHA512>
     {
-        public HMACSHA512Authenticator(string publicKey, string privateKey) : base(publicKey, privateKey)
+        public HMACSHA512Authenticator()
+        {
+        }
+        public HMACSHA512Authenticator(ApiKeys keys) : base(keys)
         {
         }
     }
 
     public class HMACSHA256Authenticator : Authenticator<HMACSHA256>
     {
-        public HMACSHA256Authenticator(string publicKey, string privateKey) : base(publicKey, privateKey)
+        public HMACSHA256Authenticator()
+        {
+        }
+        public HMACSHA256Authenticator(ApiKeys keys) : base(keys)
         {
         }
     }

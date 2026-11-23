@@ -8,6 +8,7 @@ using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Extensions.Web;
 using AVS.CoreLib.Json;
+using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
 using AVS.CoreLib.Utilities;
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member

@@ -1,6 +1,7 @@
 ﻿using System;
 using AVS.CoreLib.Abstractions.Json;
 using AVS.CoreLib.Abstractions.Rest;
+using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Clients;
 using AVS.CoreLib.REST.Json;
 using AVS.CoreLib.REST.RequestBuilders;
@@ -41,26 +42,25 @@ namespace AVS.CoreLib.REST
             services.AddSingleton<IJsonSerializer, TSerializer>();
             JsonHelper.Serializer = new TSerializer();
         }
-               
 
-        public static void AddHMACSHA512Authenticator(this IServiceCollection services, string publicKey, string privateKey)
+        public static void AddHMACSHA512Authenticator(this IServiceCollection services, ApiKeys keys)
         {
             //the default one HMACSHA512
             services.AddSingleton(x =>
             {
-                return new HMACSHA512Authenticator(publicKey, privateKey);
+                return new HMACSHA512Authenticator(keys);
             });
-            services.AddSingleton(x => (IAuthenticator)x.GetService<HMACSHA512Authenticator>());
+            services.AddSingleton(x => (IAuthenticator)x.GetRequiredService<HMACSHA512Authenticator>());
         }
 
-        public static void AddHMACSHA256Authenticator(this IServiceCollection services, string publicKey, string privateKey)
+        public static void AddHMACSHA256Authenticator(this IServiceCollection services, ApiKeys keys)
         {
             //the default one HMACSHA512
             services.AddSingleton(x =>
             {
-                return new HMACSHA256Authenticator(publicKey, privateKey);
+                return new HMACSHA256Authenticator(keys);
             });
-            services.AddSingleton(x => (IAuthenticator)x.GetService<HMACSHA256Authenticator>());
+            services.AddSingleton(x => (IAuthenticator)x.GetRequiredService<HMACSHA256Authenticator>()!);
         }
     }
 }

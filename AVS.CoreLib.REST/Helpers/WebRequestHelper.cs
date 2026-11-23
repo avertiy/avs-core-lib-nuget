@@ -17,7 +17,7 @@ namespace AVS.CoreLib.REST.Helpers
             _userAgent = $"{asm.Name} v.{asm.Version.ToString(3)}";
         }
 
-        public static HttpWebRequest ConstructHttpWebRequest(string method, string url, IWebProxy proxy, string contentType = "application/x-www-form-urlencoded")
+        public static HttpWebRequest ConstructHttpWebRequest(string method, string url, IWebProxy? proxy = null, string contentType = "application/x-www-form-urlencoded")
         {
             var request = WebRequest.CreateHttp(url);
             request.Method = method;

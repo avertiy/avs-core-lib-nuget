@@ -66,7 +66,7 @@ namespace AVS.CoreLib.Utilities
             }
             else
             {
-                var tonce = offset.ToUnixTimeMilliseconds();
+                var tonce = offset.ToUnixTimeSeconds();
 
                 lock (_lockObj)
                 {

@@ -103,5 +103,19 @@ namespace AVS.CoreLib.Dates
             var time = DateTimeOffset.UtcNow;
             return inMilliseconds ? time.ToUnixTimeMilliseconds() : time.ToUnixTimeSeconds();
         }
+
+        /// <summary>
+        /// Returns unix timestamp in milliseconds
+        /// </summary>
+        public static long GetUnixTimestamp(double time)
+        {
+            if (time > MICRO_SECONDS_THRESHOLD)
+                return Convert.ToInt64(time) / 1000;
+
+            if (time > MILI_SECONDS_THRESHOLD)
+                return Convert.ToInt64(time);
+
+            return Convert.ToInt64(time *1000);
+        }
     }
 }

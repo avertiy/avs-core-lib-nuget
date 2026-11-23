@@ -153,9 +153,9 @@ public class UnixTimeJsonConverter : JsonConverter<UnixTime>
             if (reader.TryGetInt64(out var timestamp))
                 return new UnixTime(timestamp);
 
-            var seconds = reader.GetDecimal();
-
-            return new UnixTime((long)(seconds * 1000m));
+            var d = reader.GetDouble();
+            timestamp = DateTimeHelper.GetUnixTimestamp(d);
+            return new UnixTime(timestamp);
         }
         else
         {
