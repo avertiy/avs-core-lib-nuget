@@ -170,18 +170,25 @@ namespace AVS.CoreLib.Json
         /// </summary>
         public static void ValidateDeserialization<T>(this T[] data, string jsonText, IList<KeyValue> mappings, int count = 10) where T : class
         {
-            using JsonDocument doc = JsonDocument.Parse(jsonText);
-            var dataNode = doc.RootElement.GetProperty("data");
-
-            var n = Math.Min(count, data.Length);
-            var type = typeof(T);
-            var props = type.GetProperties().Where(x => x.PropertyType.IsEnum).ToArray();
-
-            for (var i = 0; i < n; i++)
+            try
             {
-                var item = data[i];
-                var jsonElement = dataNode[i];
-                jsonElement.Validate(type, props, item, mappings);
+                using JsonDocument doc = JsonDocument.Parse(jsonText);
+                var dataNode = doc.RootElement.GetProperty("data");
+
+                var n = Math.Min(count, data.Length);
+                var type = typeof(T);
+                var props = type.GetProperties().Where(x => x.PropertyType.IsEnum).ToArray();
+
+                for (var i = 0; i < n; i++)
+                {
+                    var item = data[i];
+                    var jsonElement = dataNode[i];
+                    jsonElement.Validate(type, props, item, mappings);
+                }
+            }catch(JsonException ex)
+            {
+                var str = ex.ToString();
+                throw;
             }
         }
 

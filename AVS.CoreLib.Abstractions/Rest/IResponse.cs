@@ -1,5 +1,7 @@
 ﻿#nullable enable
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+using System.Collections.Generic;
+
 namespace AVS.CoreLib.Abstractions.Responses
 {
     public interface IResponse
@@ -36,12 +38,6 @@ namespace AVS.CoreLib.Abstractions.Responses
     public interface IResponse<T> : IResponse
     {
         T? Data { get; set; }
-    }
-
-    public interface IRESTApiResponse
-    {
-        bool Success { get; }
-        string GetError();
     }
 }
 

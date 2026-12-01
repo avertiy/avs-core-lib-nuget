@@ -8,8 +8,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Collections;
+using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Helpers;
 using AVS.CoreLib.REST.Models;
+using AVS.CoreLib.REST.RequestBuilders;
 using AVS.CoreLib.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -34,6 +36,7 @@ namespace AVS.CoreLib.REST.Clients
         protected ILogger Logger { get; }
         protected IRateLimiter RateLimiter { get; }
         public string Source { get; set; } = nameof(RestTools);
+        
         public string HttpClientName { get; set; } = "DefaultHttpClient";
         public string? LastRequestUrl { get; private set; }
         /// <summary>
@@ -270,6 +273,13 @@ namespace AVS.CoreLib.REST.Clients
             }
 
             return response;
+        }
+
+        protected IAuthenticator? GetAuthenticator()
+        {
+            if (_requestMessageBuilder is IPrivateRequestMessageBuilder privateBuilder)
+                return privateBuilder.Authenticator;
+            return null;
         }
     }
 }

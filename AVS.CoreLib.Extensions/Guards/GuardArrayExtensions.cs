@@ -81,7 +81,7 @@ public static class GuardArrayExtensions
             throw new ArgumentOutOfRangeException($"{name} must have at least #{itemsCount} items");
     }
 
-    public static void MustBeSorted<T>(this IArrayGuardClause guardClause, IList<T> source, Sort sort, IComparer<T> comparer, int count = 0, string? message = null)
+    public static void MustBeSorted<T>(this IArrayGuardClause guardClause, IList<T> source, Sort sort, IComparer<T> comparer, int count = 0, int offset = 0, string? message = null)
     {
         if (source == null)
             throw new ArgumentNullException(nameof(source));
@@ -91,27 +91,13 @@ public static class GuardArrayExtensions
 
         if (sort == Sort.Asc)
         {
-            for (var i = 0; i < source.Count-1; i++)
-            {
-                if (comparer.Compare(source[i], source[i+1]) > 0)
-                    throw new ArgumentException(message ?? "Source must be ordered ascending");
-
-                count--;
-                if (count == 0)
-                    break;
-            }
+            if (!source.IsSortedAsc(comparer, count, offset))
+                throw new ArgumentException(message ?? "Source must be ordered ascending");
         }
         else
         {
-            for (var i = 0; i < source.Count - 1; i++)
-            {
-                if (comparer.Compare(source[i], source[i + 1]) < 0)
-                    throw new ArgumentException(message ?? "Source must be ordered descending");
-
-                count--;
-                if (count == 0)
-                    break;
-            }
+            if (!source.IsSortedDesc(comparer, count, offset))
+                throw new ArgumentException(message ?? "Source must be ordered descending");
         }
     }
     

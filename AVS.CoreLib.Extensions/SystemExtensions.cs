@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -9,34 +8,11 @@ using System.Text.Json.Serialization;
 [assembly: InternalsVisibleTo("AVS.CoreLib.Tests")]
 namespace AVS.CoreLib.Extensions
 {
+    /// <summary>
+    /// Provides useful system extensions
+    /// </summary>
     public static class SystemExtensions
     {
-        /// <summary>
-        /// Converts integer value to <typeparamref name="T"/> enum value 
-        /// </summary>
-        public static T ToEnumValue<T>(this int value) where T : struct, Enum => (T)(object)value;
-
-        /// <summary>
-        /// Converts enum value to integer value
-        /// </summary>
-        public static int ToIntValue<T>(this T value) where T : struct, Enum => (int)(object)value;
-
-        /// <summary>
-        /// Retrieves the description associated with enum value, if defined; otherwise, returns the default value.ToString()
-        /// name as a string.
-        /// </summary>
-        public static object GetDescription(this Enum value)
-        {
-            var fieldName = value.ToString();
-            var field = value.GetType().GetField(fieldName);
-
-            if (field != null && Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) is DescriptionAttribute attribute)
-                return attribute.Description;
-
-            return value;
-        }
-
-
         /// <summary>
         /// get stack trace in human-friendly format
         /// </summary>

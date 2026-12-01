@@ -53,6 +53,14 @@ namespace AVS.CoreLib.REST.RequestBuilders
             }
         }
 
+        /// <summary>
+        /// Public request message builder does not use authentication
+        /// </summary>
+        public string? GetAuthDetails()
+        {
+            return null;
+        }
+
         private void AddHeaders(HttpRequestMessage requestMessage, IRequest request)
         {
             if (UseApplicationJson)

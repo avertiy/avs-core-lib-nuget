@@ -80,8 +80,16 @@ public static class RestResponseProjectionExtensions
             return response;
 
         var proj = new ProxyProj<T, TResult>(restResponse.Content, proxy);
-        response.Data = map(proj);
-        response.Error = proj.Error;
+
+        try
+        {
+            response.Data = map(proj);
+            response.Error = proj.Error;
+        }
+        catch(Exception ex)
+        {
+            response.Error = ex.ToString();
+        }
 
         return response;
     }

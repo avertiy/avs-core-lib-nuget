@@ -6,19 +6,25 @@ using System.Web;
 
 namespace AVS.CoreLib.Extensions.Web
 {
+    /// <summary>
+    /// Provides query tring extension methods
+    /// </summary>
     public static class QueryStringExtensions
     {
-        public static string ToHttpQueryString(this IDictionary<string, object> data, bool orderByKey = true)
+        /// <summary>
+        /// serializes key/value parameters to sorted query string 
+        /// </summary>
+        public static string ToHttpQueryString(this IDictionary<string, object> parmeters, bool orderByKey = true, StringComparison comparison = StringComparison.Ordinal)
         {
-            if (data.Count == 0)
+            if (parmeters.Count == 0)
                 return string.Empty;
 
             var sb = new StringBuilder();
 
-            var entries = data.AsEnumerable();
+            var entries = parmeters.AsEnumerable();
 
             if (orderByKey)
-                entries = entries.OrderBy(x => x.Key);
+                entries = entries.OrderBy(x => x.Key, StringComparer.FromComparison(comparison));
 
             foreach (var entry in entries)
             {

@@ -44,9 +44,22 @@ public class Accumulator<T> : IAccumulator<T>
         Records.Add(item);
     }
 
+    /// <summary>
+    /// Adds range of records,
+    /// if records are unordered they will be ordered on the go <see cref="RecordSet{T}.AddUnOrderedRecords(IList{T})"/>
+    /// </summary>
     public int AddRecords(IList<T> records)
     {
-        return Records.AddRange(records);
+        return Records.AddRecords(records);
+    }
+
+    /// <summary>
+    /// Adds range of records,
+    /// records must be sorted (<see cref="RecordSet{T}.Sort"/>), will throw an exception if records are unordered
+    /// </summary>
+    public int AddOrderedRecords(IList<T> records)
+    {
+        return Records.AddOrderedRecords(records);
     }
 
     public List<T> ToList()

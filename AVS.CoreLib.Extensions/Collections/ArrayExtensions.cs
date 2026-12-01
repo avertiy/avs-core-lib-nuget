@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Guards;
 
 namespace AVS.CoreLib.Extensions.Collections
 {
@@ -8,6 +10,84 @@ namespace AVS.CoreLib.Extensions.Collections
     /// </summary>
     public static class ArrayExtensions
     {
+        /// <summary>
+        /// test given source collection whther it is ordered or not, returns sort order 
+        /// </summary>
+        /// <returns>asc/desc - when items respectively ordered, none - when not ordered</returns>
+        public static Sort GetSortOrder<T>(this IList<T> source, IComparer<T> comparer, int count = 0)
+        {
+            var n = count < 2 || count + 1 > source.Count
+                ? source.Count
+                : count + 1;
+
+            var sort = Sort.None;
+
+            for (var i = 0; i < n - 1; i++)
+            {
+                var compareResult = comparer.Compare(source[i], source[i + 1]);
+
+                if (compareResult == 0)
+                {
+                    // do more iterations if sort is undefined yet
+                    if (sort == Sort.None && i + 1 < source.Count)
+                        n++;
+                    continue;
+                }
+
+                if (sort == Sort.None)
+                {
+                    sort = compareResult < 0 ? Sort.Asc : Sort.Desc;
+                    continue;
+                }
+
+                if (compareResult < 0 && sort == Sort.Asc || compareResult > 0 && sort == Sort.Desc)
+                    continue;
+
+                sort = Sort.None;
+                break;
+            }
+
+            return sort;
+        }
+
+        /// <summary>
+        /// test source collection whether it is sorted in ascedning order
+        /// </summary>
+        public static bool IsSortedAsc<T>(this IList<T> source, IComparer<T> comparer, int count = 0, int offset = 0)
+        {
+            var startIndex = offset >= 0 && offset < source.Count - 3 ? offset : 0;
+            var remaining = source.Count - startIndex;
+            var take = count == 0 ? remaining : Math.Min(count, remaining);
+            var endIndex = offset + take - 1;
+
+            for (var i = startIndex; i < endIndex; i++)
+            {
+                if (comparer.Compare(source[i], source[i + 1]) > 0)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// test source collection whether it is sorted in descedning order
+        /// </summary>
+        public static bool IsSortedDesc<T>(this IList<T> source, IComparer<T> comparer, int count = 0, int offset = 0)
+        {
+            var startIndex = offset >= 0 && offset < source.Count - 3 ? offset : 0;
+            var remaining = source.Count - startIndex;
+            var take = count == 0 ? remaining : Math.Min(count, remaining);
+            var endIndex = offset + take - 1;
+
+            for (var i = startIndex; i < endIndex; i++)
+            {
+                if (comparer.Compare(source[i], source[i + 1]) < 0)
+                    return false;
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Inserts an element into a sorted array while maintaining the sorted order. If the element already exists in the array, it will be omitted.
         /// </summary>

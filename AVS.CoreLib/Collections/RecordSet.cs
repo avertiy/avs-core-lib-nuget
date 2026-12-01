@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using AVS.CoreLib.Abstractions.Collections;
+using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Extensions.Enums;
 using AVS.CoreLib.Guards;
@@ -13,12 +15,13 @@ namespace AVS.CoreLib.Collections
     /// Represents a wrapper over <see cref="List{T}"/> collection,
     /// helps to merge items, preserving their uniqueness and ascending/descending sort order
     /// </summary>
+    [DebuggerDisplay("{ToString()}")]
     public class RecordSet<T> : IRecordSet<T>
     {
         /// <summary>
         /// Comparer compares items by Timestamp, in most of the cases when timestamp is equal it means a duplicate record
         /// </summary>
-        private readonly IComparer<T> _comparer;
+        public readonly IComparer<T> Comparer;
 
         public Sort Sort { get; set; } = Sort.Desc;
 
@@ -31,7 +34,7 @@ namespace AVS.CoreLib.Collections
 
         public RecordSet(int capacity, IComparer<T> comparer)
         {
-            _comparer = comparer;
+            Comparer = comparer;
             Records = new List<T>(capacity);
         }
 
@@ -41,49 +44,136 @@ namespace AVS.CoreLib.Collections
             set => Records[index] = value;
         }
 
+        [DebuggerStepThrough]
         public void Add(T item)
+        {
+            AddRecord(item);
+        }
+
+        public int AddRecord(T item)
         {
             if (Records.Count == 0)
             {
                 Records.Add(item);
-                return;
+                return 1;
             }
 
             var compare = Compare(item, Records[^1]);
 
-            if (compare == 0)
-                return;
-
             if (compare < 0)
             {
                 Records.Add(item);
-                return;
+                return 1;
             }
 
-            // search where to insert
-            for (var i = 0; i < Records.Count - 1; i++)
-            {
-                compare = Compare(item, Records[i]);
-
-                if (compare == 0)
-                    break;
-
-                if (compare > 0)
-                {
-                    Records.Insert(i, item);
-                    break;
-                }
-            }
-        }
-
-        public int AddRange(IList<T> items)
-        {
-            if (items.Count == 0)
+            if (compare == 0)
                 return 0;
 
-            Guard.Array.MustBeSorted(items, Sort, _comparer, items.Count < 10 ? items.Count : 10);
+            var ind = FindIndexToInsert(item);
+
+            if (ind > -1)
+            {
+                Records.Insert(ind, item);
+                return 1;
+            }
+
+            return 0;
+        }
+
+        private int FindIndexToInsert(T item)
+        {
+            if (Records.Count == 1)
+                return 0;
+
+            int left = 0;
+            int right = Records.Count - 1;
+
+            while (left <= right)
+            {
+                // Avoids potential integer overflow compared to (left + right) / 2
+                int mid = left + (right - left) / 2;
+                int compare = Compare(item, Records[mid]);
+
+                if (compare == 0)
+                {
+                    return -1; // Duplicate found
+                }
+
+                // Since Records is sorted DESC:
+                if (compare > 0)
+                {
+                    // item is GREATER than Records[mid], so it belongs to the LEFT
+                    right = mid - 1;
+                }
+                else
+                {
+                    // item is LESS than Records[mid], so it belongs to the RIGHT
+                    left = mid + 1;
+                }
+            }
+
+            // If we didn't find a duplicate, 'left' is the exact insertion index.
+            // (Optional) If your caller handles appending separately and expects -1 when 
+            // the item is smaller than everything in the list, keep this check:
+            var ind = left < Records.Count ? left : -1;
+
+            //var ind2 = FullScan(0, Records.Count);
+
+            //if (ind != ind2)
+            //{
+            //    return ind2;
+            //}
+
+            return ind;
+
+            //int FullScan(int fromIndex, int count)
+            //{
+            //    //[10,6,5] find index for `8`      
+            //    // initial: Compare(8,5) => 1 can't append `8`, need to FindIndex where to insert it
+            //    // [0]: Compare(8,10) => -1
+            //    // [1]: Compare(8, 6) => 1
+            //    // answer: index = 1
+            //    for (var i = fromIndex; i < count; i++)
+            //    {
+            //        var compare = Compare(item, Records[i]);
+
+            //        if (compare == 0)
+            //            break;
+
+            //        if (compare > 0)
+            //            return i;
+            //    }
+
+            //    return -1;
+            //}
+        }
+
+        public int AddRecords(IList<T> records)
+        {
+            var n = records.Count < 5 ? records.Count : 5;
+            var sort = records.GetSortOrder(Comparer, n);
+            return sort == Sort
+                ? AddOrderedRecords(records)
+                : AddUnOrderedRecords(records);
+        }
+
+        /// <summary>
+        /// items must to be ordered, if not the exception will be thrown
+        /// </summary>
+        public int AddOrderedRecords(IList<T> items)
+        {
+            if (items.IsNullOrEmpty())
+                return 0;
 
             Records.EnsureCapacity(Records.Count + items.Count);
+
+            if (items.Count == 1)
+                return AddRecord(items[0]);
+
+            // optimistic assumption: quick check sort order on few items
+            var n = Math.Min(10, items.Count);
+            var offset = items.Count - n; 
+            Guard.Array.MustBeSorted(items, Sort, Comparer, n, offset);
 
             if (Records.Count == 0)
             {
@@ -123,9 +213,78 @@ namespace AVS.CoreLib.Collections
             return 0;
         }
 
+        /// <summary>
+        /// items will be ordered on the go 
+        /// </summary>
+        public int AddUnOrderedRecords(IList<T> items)
+        {
+            if (items.IsNullOrEmpty())
+                return 0;
+
+            Records.EnsureCapacity(Records.Count + items.Count);
+
+            if (items.Count == 1)
+                return AddRecord(items[0]);
+
+            var counter = 0;
+            var i = 0;
+
+            if (Records.Count == 0)
+            {
+                Records.Add(items[i]);
+                counter++;
+                i++;
+            }
+
+            var last = Records[^1];
+
+            for(;i < items.Count; i++)
+            {
+                var item = items[i];
+                var compare = Compare(item, last);
+
+                // skip if duplicate
+                if (compare == 0)
+                    continue;
+
+                if (compare < 0)
+                {
+                    Records.Add(item);
+                    counter++;
+                    last = item;
+                    continue;
+                }
+
+                var ind = FindIndexToInsert(item);
+                if (ind > -1)
+                {
+                    Records.Insert(ind, item);
+                    counter++;
+                    continue;
+                }
+            }
+
+            return counter;
+        }
+
+        /// <summary>
+        /// Compares two records and returns a value indicating whether one is less than, equal to (duplicate), or greater than the other
+        /// when <see cref="Sort"/> is Asc the return compare result is flipped.
+        /// <code>
+        /// Sort = Desc:
+        /// x &lt; y => -1
+        /// x eq. y => 0
+        /// x > y => 1
+        /// 
+        /// Sort = Asc:
+        /// x > y => -1
+        /// x eq. y => 0
+        /// x &lt; y => 1
+        /// </code>
+        /// </summary>
         public int Compare(T x, T y)
         {
-            var compare = _comparer.Compare(x, y);
+            var compare = Comparer.Compare(x, y);
 
             if (compare == 0)
                 compare = OnDuplicate?.Invoke(x, y) ?? 0;
@@ -161,5 +320,17 @@ namespace AVS.CoreLib.Collections
         }
 
         public T[] ToArray() => Records.ToArray();
+
+        public override string ToString()
+        {
+            var str = $"RecordSet<{typeof(T).Name}> #{Count}";
+            if (Records.Count == 0)
+                return str;
+
+            var arrStr = Records.Count < 10
+                ? string.Join(",", Records)
+                : string.Join(",", Records.Take(10)) + "..";
+            return $"{str} [{arrStr}]";
+        }
     }
 }

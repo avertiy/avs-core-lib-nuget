@@ -8,10 +8,8 @@ namespace AVS.CoreLib.Abstractions.Rest
     public interface IRequestMessageBuilder
     {
         /// <summary>
-        /// 
+        /// Build a HtppRequestMessage from the given rest request
         /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
         HttpRequestMessage Build(IRequest request);
     }
 

@@ -6,24 +6,32 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
+using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Web;
-using AVS.CoreLib.Json;
 using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
 using AVS.CoreLib.Utilities;
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 namespace AVS.CoreLib.REST.RequestBuilders
 {
+    public interface IPrivateRequestMessageBuilder : IRequestMessageBuilder
+    {
+        IAuthenticator Authenticator { get; }
+    }
+
     /// <summary>
     /// represent RequestMessageBuilder to build authenticated (signed) http request messages
     /// if you need unsigned http request messages to consume public api <see cref="PublicRequestMessageBuilder"/>
     /// </summary>
-    public class RequestMessageBuilder : IRequestMessageBuilder
+    public class RequestMessageBuilder : IPrivateRequestMessageBuilder
     {
         public bool UseTonce { get; set; }
         public bool OrderQueryStringParameters { get; set; } = true;
         public bool UseMediaTypeApplicationJson { get; set; } = true;
         public IAuthenticator Authenticator { get; set; }
+
+        public string? Account => Authenticator?.Keys?.Name;
+        public string? PubKey => Authenticator?.Keys?.PublicKey.Truncate(5);
 
         public RequestMessageBuilder(IAuthenticator authenticator)
         {

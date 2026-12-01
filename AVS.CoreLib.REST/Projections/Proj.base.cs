@@ -35,6 +35,19 @@ public abstract class Proj
         return JsonHelper.Deserialize<T>(JsonText);
     }
 
+    public T? DeserializeOrDefault<T>(out string? error)
+    {
+        try
+        {
+            error = null;
+            return JsonHelper.Deserialize<T>(JsonText);
+        }catch(Exception ex)
+        {
+            error = ex.ToString();
+            return default;
+        }
+    }
+
     /// <summary>
     /// Deserialization with validation callback
     /// </summary>
