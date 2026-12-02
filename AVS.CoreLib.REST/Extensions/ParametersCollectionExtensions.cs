@@ -3,7 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Abstractions.Rest;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
+using AVS.CoreLib.Extensions;
 #pragma warning disable CS1591
 
 namespace AVS.CoreLib.REST.Extensions

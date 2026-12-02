@@ -1,4 +1,4 @@
-﻿namespace AVS.CoreLib.Extensions.Enums;
+﻿namespace AVS.CoreLib.Abstractions.Enums;
 
 public enum EncodingType
 {

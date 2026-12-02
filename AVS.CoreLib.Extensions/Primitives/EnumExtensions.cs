@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel;
 
-namespace AVS.CoreLib.Extensions.Enums;
+namespace AVS.CoreLib.Extensions;
 
 /// <summary>
 /// Provides useful extensions for Enum types

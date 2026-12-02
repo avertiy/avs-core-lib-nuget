@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Text;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.Authentication
 {

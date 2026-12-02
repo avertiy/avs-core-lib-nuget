@@ -8,7 +8,7 @@ using AVS.CoreLib.DLinq.Enums;
 using AVS.CoreLib.DLinq.Specs;
 using AVS.CoreLib.DLinq.Specs.CompoundBlocks;
 using AVS.CoreLib.Extensions;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.DLinq;
 

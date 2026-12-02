@@ -7,7 +7,7 @@ using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.DLinq.Enums;
 using AVS.CoreLib.DLinq.Specs;
 using AVS.CoreLib.DLinq.Specs.CompoundBlocks;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Extensions.Reflection;
 using AVS.CoreLib.Lambdas;
 

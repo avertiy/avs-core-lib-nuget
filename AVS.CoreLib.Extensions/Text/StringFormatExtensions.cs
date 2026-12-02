@@ -1,5 +1,5 @@
 ﻿using System;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.Extensions
 {
