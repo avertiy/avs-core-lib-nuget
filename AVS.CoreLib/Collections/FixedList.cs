@@ -210,25 +210,30 @@ public class FixedList<T> : IList<T>, IQueue<T>, IStack<T>, IEnumerable<T>, IEnu
 
     public int IndexOf(T item) 
     {
-        var ind = Array.IndexOf(_items, item, Head, Count - Head);
+        var absIndex = Array.IndexOf(_items, item, startIndex: Head, count: Count - Head);
 
-        if (ind == -1 && Count > Capacity - Head) // check second range if applicable
-            ind = Array.IndexOf(_items, item, 0, Count - (Capacity - Head)); 
+        if (absIndex == -1 && Count > Capacity - Head) // check second range if applicable
+            absIndex = Array.IndexOf(_items, item, 0, Count - (Capacity - Head)); 
 
-        if (ind >= 0)
+        if (absIndex >= 0)
         {
-            var index = (Head + ind) % Capacity;
+            var index = absIndex < Head 
+                ? absIndex - Head + Capacity
+                : absIndex - Head;
+
+            //var index = (Head + absIndex) % Capacity;!!! - invalid
             return index;
         }
 
-        //    for (var i = 0; i < Count; i++)
+        // old implementation
+        //for (var i = 0; i < Count; i++)
+        //{
+        //    var currentItem = _items[(Head + i) % Capacity];
+        //    if (EqualityComparer<T>.Default.Equals(currentItem, item))
         //    {
-        //        var currentItem = _items[(Head + i) % Capacity];
-        //        if (EqualityComparer<T>.Default.Equals(currentItem, item))
-        //        {
-        //            return i;
-        //        }
+        //        return i;
         //    }
+        //}
 
         return -1;
     }
@@ -651,7 +656,7 @@ public class FixedList<T> : IList<T>, IQueue<T>, IStack<T>, IEnumerable<T>, IEnu
 
     public override string ToString()
     {
-        var str = AsString().Truncate();
+        var str = AsString().Truncate(500, TruncateOptions.Text);
         return $"FixedList<{typeof(T).GetReadableName()}> #{Count} of {Capacity} {str}";
     }
 
