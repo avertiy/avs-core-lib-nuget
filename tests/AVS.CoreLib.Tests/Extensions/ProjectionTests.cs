@@ -47,11 +47,11 @@ public class ProjectionTests
         var json = orders.ToJson();
 
         var proj = new Proj<ITestOrder>(json);
-        var list = proj.MapArray<TestOrder>();
+        ITestOrder[] list = proj.MapArray<TestOrder>();
 
         Assert.IsNotNull(list);
 
-        list.Count.Should().Be(orders.Count);
+        list.Length.Should().Be(orders.Count);
         list[0].OrderId.Should().Be(orders[0].OrderId);
     }
 

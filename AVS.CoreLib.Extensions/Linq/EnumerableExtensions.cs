@@ -2,9 +2,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using AVS.CoreLib.Extensions.Collections;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.Extensions.Linq
 {
@@ -36,19 +35,19 @@ namespace AVS.CoreLib.Extensions.Linq
 
         public static IEnumerable<T> OrderBy<T, Key>(this IEnumerable<T> source, Func<T, Key> selector, Sort direction)
         {
-            if (direction == Enums.Sort.None)
+            if (direction == Sort.None)
                 return source;
 
-            return direction == Enums.Sort.Asc ? source.OrderBy(selector) : source.OrderByDescending(selector);
+            return direction == Sort.Asc ? source.OrderBy(selector) : source.OrderByDescending(selector);
         }
 
         //sometimes VS can't resolve a namespace, try to typing OrderBy2(..) it will help to resolve the namespace
         public static IEnumerable<T> OrderBy2<T, Key>(this IEnumerable<T> source, Func<T, Key> selector, Sort direction)
         {
-            if (direction == Enums.Sort.None)
+            if (direction == Sort.None)
                 return source;
 
-            return direction == Enums.Sort.Asc ? source.OrderBy(selector) : source.OrderByDescending(selector);
+            return direction == Sort.Asc ? source.OrderBy(selector) : source.OrderByDescending(selector);
         }
 
         public static bool IsAscending<T, TKey>(this IEnumerable<T> source, Func<T, TKey> selector, int count = 0) where TKey : IComparable<TKey>
@@ -110,10 +109,10 @@ namespace AVS.CoreLib.Extensions.Linq
 
         public static IOrderedEnumerable<T> ThenBy<T, Key>(this IOrderedEnumerable<T> source, Func<T, Key> selector, Sort direction)
         {
-            if (direction == Enums.Sort.None)
+            if (direction == Sort.None)
                 return source;
 
-            return direction == Enums.Sort.Asc ? source.ThenBy(selector) : source.ThenByDescending(selector);
+            return direction == Sort.Asc ? source.ThenBy(selector) : source.ThenByDescending(selector);
         }
 
         public static IEnumerable<T> Limit<T>(this IEnumerable<T> source, int limit)

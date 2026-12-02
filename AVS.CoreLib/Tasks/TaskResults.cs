@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Abstractions.Responses;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Extensions.Dynamic;
@@ -163,7 +164,7 @@ public static class TaskResultsExtensions
     [DebuggerStepThrough]
     public static List<TItem> PickUniqueItems<T, TResult, TItem, TKey>(this TaskResults<T, TResult> tasks,
         Func<TResult, IEnumerable<TItem>> selector,
-        Func<TItem, TKey> keySelector, Enums.Sort orderDirection, Func<TResult, bool>? isValid = null) where T : notnull
+        Func<TItem, TKey> keySelector, Sort orderDirection, Func<TResult, bool>? isValid = null) where T : notnull
     {
         var values = tasks.Items.Values.AsEnumerable();
         if (isValid != null)

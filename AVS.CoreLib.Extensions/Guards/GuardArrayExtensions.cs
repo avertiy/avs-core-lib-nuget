@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Extensions.Collections;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.Guards;
 

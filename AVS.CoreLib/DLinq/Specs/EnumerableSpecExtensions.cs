@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.DLinq.Enums;
 using AVS.CoreLib.DLinq.Specs;
 using AVS.CoreLib.DLinq.Specs.CompoundBlocks;

@@ -28,4 +28,8 @@
     <EmbeddedResource Remove="Tasks\**" />
     <None Remove="Tasks\**" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AVS.CoreLib.Abstractions\AVS.CoreLib.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

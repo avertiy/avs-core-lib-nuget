@@ -6,7 +6,7 @@ using System.Linq;
 using AVS.CoreLib.Abstractions.Collections;
 using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Collections;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Guards;
 
 namespace AVS.CoreLib.Collections

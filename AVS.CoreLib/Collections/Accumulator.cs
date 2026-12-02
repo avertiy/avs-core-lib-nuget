@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Abstractions.Collections;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.Collections;
 
@@ -41,6 +41,9 @@ public class Accumulator<T> : IAccumulator<T>
 
     public void Add(T item)
     {
+        if (Filter != null && Filter.Invoke(item) == false)
+            return;
+
         Records.Add(item);
     }
 
@@ -50,6 +53,12 @@ public class Accumulator<T> : IAccumulator<T>
     /// </summary>
     public int AddRecords(IList<T> records)
     {
+        if (Filter != null)
+        {
+            var filtered = records.Where(x => Filter.Invoke(x)).ToArray();
+            return Records.AddRecords(records);
+        }
+
         return Records.AddRecords(records);
     }
 

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using AVS.CoreLib.Extensions.Enums;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Extensions.Linq;
 
 namespace AVS.CoreLib.Extensions.Reflection;

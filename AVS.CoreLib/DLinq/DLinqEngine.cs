@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.DLinq.Conditions;
 using AVS.CoreLib.DLinq.Enums;
 using AVS.CoreLib.DLinq.Specs;

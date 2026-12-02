@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Enums;
 using AVS.CoreLib.Extensions.Linq;
