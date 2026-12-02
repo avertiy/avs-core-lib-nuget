@@ -8,6 +8,7 @@ using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Abstractions.Enums;
 using AVS.CoreLib.Guards;
+using AVS.CoreLib.Extensions.Linq;
 
 namespace AVS.CoreLib.Collections
 {
@@ -19,18 +20,18 @@ namespace AVS.CoreLib.Collections
     public class RecordSet<T> : IRecordSet<T>
     {
         /// <summary>
-        /// Comparer compares items by Timestamp, in most of the cases when timestamp is equal it means a duplicate record
+        /// Compare records e.g. by Timestamp, in most fetch data cases when timestamp is equal, it means a duplicate record
+        /// by default duplicates are skiiped, you can also resolve collision via <see cref="OnDuplicate"/>
         /// </summary>
-        public readonly IComparer<T> Comparer;
-
-        public Sort Sort { get; set; } = Sort.Desc;
-
+        public IComparer<T> Comparer { get; }
         public List<T> Records { get; }
 
+        public Action<T>? Action { get; set; }
+        public Func<T, T, int>? OnDuplicate { get; set; }
+        
+        public Sort Sort { get; set; } = Sort.Desc;
         public int Count => Records.Count;
         public bool IsReadOnly => false;
-
-        public Func<T, T, int>? OnDuplicate = null;
 
         public RecordSet(int capacity, IComparer<T> comparer)
         {
@@ -44,108 +45,42 @@ namespace AVS.CoreLib.Collections
             set => Records[index] = value;
         }
 
-        [DebuggerStepThrough]
-        public void Add(T item)
+        public void Add(T record)
         {
-            AddRecord(item);
+            AddRecord(record);
         }
 
-        public int AddRecord(T item)
+        public int AddRecord(T record)
         {
             if (Records.Count == 0)
             {
-                Records.Add(item);
+                Action?.Invoke(record);
+                Records.Add(record);
                 return 1;
             }
 
-            var compare = Compare(item, Records[^1]);
+            var compare = Compare(record, Records[^1]);
 
             if (compare < 0)
             {
-                Records.Add(item);
+                Action?.Invoke(record);
+                Records.Add(record);
                 return 1;
             }
 
             if (compare == 0)
                 return 0;
 
-            var ind = FindIndexToInsert(item);
+            var ind = FindIndexToInsert(record);
 
             if (ind > -1)
             {
-                Records.Insert(ind, item);
+                Action?.Invoke(record);
+                Records.Insert(ind, record);
                 return 1;
             }
 
             return 0;
-        }
-
-        private int FindIndexToInsert(T item)
-        {
-            if (Records.Count == 1)
-                return 0;
-
-            int left = 0;
-            int right = Records.Count - 1;
-
-            while (left <= right)
-            {
-                // Avoids potential integer overflow compared to (left + right) / 2
-                int mid = left + (right - left) / 2;
-                int compare = Compare(item, Records[mid]);
-
-                if (compare == 0)
-                {
-                    return -1; // Duplicate found
-                }
-
-                // Since Records is sorted DESC:
-                if (compare > 0)
-                {
-                    // item is GREATER than Records[mid], so it belongs to the LEFT
-                    right = mid - 1;
-                }
-                else
-                {
-                    // item is LESS than Records[mid], so it belongs to the RIGHT
-                    left = mid + 1;
-                }
-            }
-
-            // If we didn't find a duplicate, 'left' is the exact insertion index.
-            // (Optional) If your caller handles appending separately and expects -1 when 
-            // the item is smaller than everything in the list, keep this check:
-            var ind = left < Records.Count ? left : -1;
-
-            //var ind2 = FullScan(0, Records.Count);
-
-            //if (ind != ind2)
-            //{
-            //    return ind2;
-            //}
-
-            return ind;
-
-            //int FullScan(int fromIndex, int count)
-            //{
-            //    //[10,6,5] find index for `8`      
-            //    // initial: Compare(8,5) => 1 can't append `8`, need to FindIndex where to insert it
-            //    // [0]: Compare(8,10) => -1
-            //    // [1]: Compare(8, 6) => 1
-            //    // answer: index = 1
-            //    for (var i = fromIndex; i < count; i++)
-            //    {
-            //        var compare = Compare(item, Records[i]);
-
-            //        if (compare == 0)
-            //            break;
-
-            //        if (compare > 0)
-            //            return i;
-            //    }
-
-            //    return -1;
-            //}
         }
 
         public int AddRecords(IList<T> records)
@@ -158,54 +93,49 @@ namespace AVS.CoreLib.Collections
         }
 
         /// <summary>
-        /// items must to be ordered, if not the exception will be thrown
+        /// records must to be ordered, if not the exception will be thrown
         /// </summary>
-        public int AddOrderedRecords(IList<T> items)
+        public int AddOrderedRecords(IList<T> records)
         {
-            if (items.IsNullOrEmpty())
+            if (records.IsNullOrEmpty())
                 return 0;
 
-            Records.EnsureCapacity(Records.Count + items.Count);
+            Records.EnsureCapacity(Records.Count + records.Count);
 
-            if (items.Count == 1)
-                return AddRecord(items[0]);
+            if (records.Count == 1)
+                return AddRecord(records[0]);
 
             // optimistic assumption: quick check sort order on few items
-            var n = Math.Min(10, items.Count);
-            var offset = items.Count - n; 
-            Guard.Array.MustBeSorted(items, Sort, Comparer, n, offset);
+            var n = Math.Min(10, records.Count);
+            var offset = records.Count - n; 
+            Guard.Array.MustBeSorted(records, Sort, Comparer, n, offset);
 
             if (Records.Count == 0)
             {
-                Records.AddRange(items);
-                return items.Count;
+                return AddRange(records);
             }
 
-            int compare = Compare(items[0], Records[^1]);
+            int compare = Compare(records[0], Records[^1]);
 
             if (compare < 0)
             {
-                Records.AddRange(items);
-                return items.Count;
+                return AddRange(records);
             }
 
-            compare = Compare(items[^1], Records[^1]);
+            compare = Compare(records[^1], Records[^1]);
 
             if (compare < 0)
             {
-                var olderItems = items.Skip(1).Where(x => Compare(x, Records[^1]) < 0).ToArray();
-
-                if (olderItems.Length > 0)
-                    Records.AddRange(olderItems);
-
-                return olderItems.Length;
+                // "older items" I mean records compared by Timestamp property but it could be other property like Price in this case it's chepest items
+                var olderItems = records.Skip(1).Where(x => Compare(x, Records[^1]) < 0);
+                return AddRange(olderItems);
             }
 
-            compare = Compare(items[0], Records[0]);
+            compare = Compare(records[0], Records[0]);
 
             if (compare > 0)
             {
-                var newestItems = items.Where(x => Compare(x, Records[0]) > 0).ToArray();
+                var newestItems = records.Where(x => Compare(x, Records[0]) > 0).ToArray();
                 Records.InsertRange(newestItems);
                 return newestItems.Length;
             }
@@ -331,6 +261,87 @@ namespace AVS.CoreLib.Collections
                 ? string.Join(",", Records)
                 : string.Join(",", Records.Take(10)) + "..";
             return $"{str} [{arrStr}]";
+        }
+
+
+        private int AddRange(IEnumerable<T> records)
+        {
+            var initialCount = Records.Count;
+
+            if (Action != null)
+                Records.AddRange(records.Process(Action));
+            else 
+                Records.AddRange(records);
+
+            return Records.Count - initialCount;
+        }
+
+        private int FindIndexToInsert(T item)
+        {
+            if (Records.Count == 1)
+                return 0;
+
+            int left = 0;
+            int right = Records.Count - 1;
+
+            while (left <= right)
+            {
+                // Avoids potential integer overflow compared to (left + right) / 2
+                int mid = left + (right - left) / 2;
+                int compare = Compare(item, Records[mid]);
+
+                if (compare == 0)
+                {
+                    return -1; // Duplicate found
+                }
+
+                // Since Records is sorted DESC:
+                if (compare > 0)
+                {
+                    // item is GREATER than Records[mid], so it belongs to the LEFT
+                    right = mid - 1;
+                }
+                else
+                {
+                    // item is LESS than Records[mid], so it belongs to the RIGHT
+                    left = mid + 1;
+                }
+            }
+
+            // If we didn't find a duplicate, 'left' is the exact insertion index.
+            // (Optional) If your caller handles appending separately and expects -1 when 
+            // the item is smaller than everything in the list, keep this check:
+            var ind = left < Records.Count ? left : -1;
+
+            //var ind2 = FullScan(0, Records.Count);
+
+            //if (ind != ind2)
+            //{
+            //    return ind2;
+            //}
+
+            return ind;
+
+            //int FullScan(int fromIndex, int count)
+            //{
+            //    //[10,6,5] find index for `8`      
+            //    // initial: Compare(8,5) => 1 can't append `8`, need to FindIndex where to insert it
+            //    // [0]: Compare(8,10) => -1
+            //    // [1]: Compare(8, 6) => 1
+            //    // answer: index = 1
+            //    for (var i = fromIndex; i < count; i++)
+            //    {
+            //        var compare = Compare(item, Records[i]);
+
+            //        if (compare == 0)
+            //            break;
+
+            //        if (compare > 0)
+            //            return i;
+            //    }
+
+            //    return -1;
+            //}
         }
     }
 }

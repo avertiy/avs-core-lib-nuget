@@ -4,11 +4,33 @@ using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Abstractions.Enums;
-
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 namespace AVS.CoreLib.Extensions.Linq
 {
+    /*
+     !!!!!!!!!!!!!!!!!!  ATTENTION !!!!!!!!!!!!!!!!!
+     the yield operator is crucial in Enumerable extensions, because it allows to process records in one pass (loop) when we have a chain of extensions 
+     e.g. source.Skip(10).Where(...).Process(...).ToArray() - the yield operator allows to process records in one pass
+     while foreach loop without yield operator will process records in multiple passes (loops), which may lead to an issues
+     */
+
     public static class EnumerableExtensions
     {
+        public static void ForEach<T>(this IEnumerable<T> items, Action<T> action)
+        {
+            foreach (var item in items)
+                action(item);
+        }
+
+        public static IEnumerable<T> Process<T>(this IEnumerable<T> source, Action<T> action)
+        {
+            foreach (var item in source)
+            {
+                action.Invoke(item);
+                yield return item;
+            }
+        }
+
         public static IEnumerable<TResult> Cast<T, TResult>(this IEnumerable<T> source)
         {
             return new CastIterator<T, TResult>(source);
@@ -19,18 +41,12 @@ namespace AVS.CoreLib.Extensions.Linq
             return new CastIterator<TResult>(source, cast);
         }
 
-        public static void ForEach<T>(this IEnumerable<T> items, Action<T> action)
-        {
-            foreach (var item in items)
-                action(item);
-        }
-
         public static IEnumerable<TResult> ConvertAll<T, TResult>(this IEnumerable<T> items, Func<T, TResult> func)
         {
-            var res = new List<TResult>();
             foreach (var item in items)
-                res.Add(func(item));
-            return res;
+            {
+                yield return func(item);
+            }
         }
 
         public static IEnumerable<T> OrderBy<T, Key>(this IEnumerable<T> source, Func<T, Key> selector, Sort direction)
@@ -48,6 +64,44 @@ namespace AVS.CoreLib.Extensions.Linq
                 return source;
 
             return direction == Sort.Asc ? source.OrderBy(selector) : source.OrderByDescending(selector);
+        }
+
+        public static IOrderedEnumerable<T> ThenBy<T, Key>(this IOrderedEnumerable<T> source, Func<T, Key> selector, Sort direction)
+        {
+            if (direction == Sort.None)
+                return source;
+
+            return direction == Sort.Asc ? source.ThenBy(selector) : source.ThenByDescending(selector);
+        }
+
+        public static IEnumerable<T> Limit<T>(this IEnumerable<T> source, int limit)
+        {
+            return limit > 0 ? source.Take(limit) : source;
+        }
+
+        public static IEnumerable<T> ExceptBy<T, TKey>(this IEnumerable<T> source, HashSet<TKey> keys, Func<T, TKey> keySelector)
+        {
+            return source.Where(x => !keys.Contains(keySelector(x)));
+        }
+
+        public static IEnumerable<T> ExceptBy<T, TKey>(this IEnumerable<T> source, IEnumerable<T> other, Func<T, TKey> keySelector)
+        {
+            var otherKeys = new HashSet<TKey>(other.Select(keySelector));
+            return source.Where(x => !otherKeys.Contains(keySelector(x)));
+        }
+    }
+
+    public static class EnumerableSpecialExtensions
+
+    {
+        public static int Count(this IEnumerable col)
+        {
+            var counter = 0;
+
+            foreach (var item in col)
+                counter++;
+
+            return counter;
         }
 
         public static bool IsAscending<T, TKey>(this IEnumerable<T> source, Func<T, TKey> selector, int count = 0) where TKey : IComparable<TKey>
@@ -107,40 +161,6 @@ namespace AVS.CoreLib.Extensions.Linq
             return true;
         }
 
-        public static IOrderedEnumerable<T> ThenBy<T, Key>(this IOrderedEnumerable<T> source, Func<T, Key> selector, Sort direction)
-        {
-            if (direction == Sort.None)
-                return source;
-
-            return direction == Sort.Asc ? source.ThenBy(selector) : source.ThenByDescending(selector);
-        }
-
-        public static IEnumerable<T> Limit<T>(this IEnumerable<T> source, int limit)
-        {
-            return limit > 0 ? source.Take(limit) : source;
-        }
-
-        public static int Count(this IEnumerable col)
-        {
-            var counter = 0;
-
-            foreach (var item in col)
-                counter++;
-
-            return counter;
-        }
-
-        public static IEnumerable<T> ExceptBy<T, TKey>(this IEnumerable<T> source, HashSet<TKey> keys, Func<T, TKey> keySelector)
-        {
-            return source.Where(x => !keys.Contains(keySelector(x)));
-        }
-
-        public static IEnumerable<T> ExceptBy<T, TKey>(this IEnumerable<T> source, IEnumerable<T> other, Func<T, TKey> keySelector)
-        {
-            var otherKeys = new HashSet<TKey>(other.Select(keySelector));
-            return source.Where(x => !otherKeys.Contains(keySelector(x)));
-        }
-
         /// <summary>
         /// The method returns overlapping windows, which is perfect for analysis, moving averages, etc.
         /// <code>
@@ -167,3 +187,4 @@ namespace AVS.CoreLib.Extensions.Linq
         }
     }
 }
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

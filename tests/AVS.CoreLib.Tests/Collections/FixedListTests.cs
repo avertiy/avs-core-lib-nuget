@@ -512,8 +512,8 @@ namespace AVS.CoreLib.Tests.Collections
             var list = new FixedList<int>(5) { 1, 2, 3, 4, 5 };
 
             // act
-            list.Put(6);
-            list.Put(2);
+            list.Put(6); // [2, 3, 4, 5, 6]
+            list.Put(2); // [3, 4, 5, 6, 2]
 
             // assert
             var arr1 = list.ToArray();

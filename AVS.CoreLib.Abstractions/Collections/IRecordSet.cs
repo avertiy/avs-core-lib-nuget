@@ -1,36 +1,54 @@
 ﻿#nullable enable
+using System;
 using System.Collections.Generic;
+using AVS.CoreLib.Abstractions.Enums;
 
 namespace AVS.CoreLib.Abstractions.Collections;
 
 /// <summary>
-/// Represents a wrapper over <see cref="List{T}"/> collection, helps to merge items, preserving their uniqueness
+/// Represents a sorted <see cref="ICollection{T}"/>, allows to add record(s) preserving the <see cref="Sort "/> order
 /// </summary>
 public interface IRecordSet<T> : ICollection<T>
 {
+    /// <summary>
+    /// Comparer defines how to compare two records to keep the sort order
+    /// </summary>
+    IComparer<T> Comparer { get; }
+
+    /// <summary>
+    /// When <see cref="Comparer"/> returns `0` (records are equal) by default the duplicate is skipped, but the duplicate case could be resolved or logged 
+    /// </summary>
+    Func<T, T, int>? OnDuplicate { get; }
+
+    /// <summary>
+    /// sort order for the records (elements)
+    /// </summary>
+    Sort Sort { get; }
+
     /// <summary>
     /// Adds one record to the collection
     /// </summary>
     int AddRecord(T item);
 
     /// <summary>
-    /// Adds portion of fetched records
+    /// Adds batch (portion) of records (you don't know whether records are ordered or no)
     /// </summary>
     int AddRecords(IList<T> records);
 
     /// <summary>
-    /// adds unordered records, they will be ordered on the go
+    /// Adds batch (portion) of unordered records, the records will be added one by one i.e. ordered on the go
     /// </summary>
     int AddUnOrderedRecords(IList<T> items);
+
     /// <summary>
-    /// add ordered records 
+    /// Adds batch (portion) of ordered records, will throw if records do not follow the <see cref="Sort"/> order
     /// </summary>
     int AddOrderedRecords(IList<T> items);
 
     /// <summary>
     /// gets the record by index
     /// </summary>
-    T this[int index] { get; }
+    T this[int index] { get; set; }
 
     /// <summary>
     /// return index of the record

@@ -4,27 +4,33 @@ using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Abstractions.Collections;
 using AVS.CoreLib.Abstractions.Enums;
+using AVS.CoreLib.Extensions.Linq;
 
 namespace AVS.CoreLib.Collections;
 
 public class Accumulator<T> : IAccumulator<T>
 {
-    public RecordSet<T> Records { get; }
+    public IRecordSet<T> Records { get; init; }
+    public Sort Sort => Records.Sort;
 
-    public Sort Sort
-    {
-        get => Records.Sort; 
-        set => Records.Sort = value;
-    }
-
+    public Action<T>? Action { get; set; }
+    /// <summary>
+    /// Output filter i.e. all records except duplicates will be added to the record set, but when 
+    /// </summary>
     public Func<T, bool>? Filter { get; set; }
 
-    public Accumulator(int capacity, IComparer<T> comparer)
+    public Accumulator(int capacity, IComparer<T> comparer, Sort sort = Sort.Desc)
     {
         Records = new RecordSet<T>(capacity, comparer)
         {
-            OnDuplicate = HandleDuplicate
+            Sort = sort,
+            OnDuplicate = HandleDuplicate,
         };
+    }
+
+    public Accumulator(IRecordSet<T> records)
+    {
+        Records = records;
     }
 
     protected virtual int HandleDuplicate(T item, T other)
@@ -39,12 +45,12 @@ public class Accumulator<T> : IAccumulator<T>
         set => Records[index] = value;
     }
 
-    public void Add(T item)
+    public int AddRecord(T item)
     {
-        if (Filter != null && Filter.Invoke(item) == false)
-            return;
+        // pre-process
+        Action?.Invoke(item);
 
-        Records.Add(item);
+        return Records.AddRecord(item);
     }
 
     /// <summary>
@@ -53,13 +59,12 @@ public class Accumulator<T> : IAccumulator<T>
     /// </summary>
     public int AddRecords(IList<T> records)
     {
-        if (Filter != null)
-        {
-            var filtered = records.Where(x => Filter.Invoke(x)).ToArray();
-            return Records.AddRecords(records);
-        }
+        var data = records;
 
-        return Records.AddRecords(records);
+        if (Action != null)
+            data.ForEach(x => Action.Invoke(x));
+
+        return Records.AddRecords(data);
     }
 
     /// <summary>
@@ -68,17 +73,15 @@ public class Accumulator<T> : IAccumulator<T>
     /// </summary>
     public int AddOrderedRecords(IList<T> records)
     {
-        return Records.AddOrderedRecords(records);
+        var data = records;
+
+        if (Action != null)
+            data.ForEach(x => Action.Invoke(x));
+
+        return Records.AddOrderedRecords(data);
     }
 
-    public List<T> ToList()
-    {
-        var records = Filter == null
-            ? Records.ToList()
-            : Records.Where(Filter).ToList();
-
-        return records;
-    }
+    
 
     public int Count => Records.Count;
 
@@ -97,6 +100,16 @@ public class Accumulator<T> : IAccumulator<T>
         var records = Filter == null
             ? Records.ToArray()
             : Records.Where(Filter).ToArray();
+
+        return records;
+    }
+
+    public List<T> ToList()
+    {
+        var records = Filter == null
+            ? Records.ToList()
+            : Records.Where(Filter).ToList();
+
         return records;
     }
 }
