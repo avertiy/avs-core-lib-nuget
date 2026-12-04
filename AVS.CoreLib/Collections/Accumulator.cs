@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using AVS.CoreLib.Abstractions.Collections;
 using AVS.CoreLib.Abstractions.Enums;
-using AVS.CoreLib.Extensions.Linq;
 
 namespace AVS.CoreLib.Collections;
 
@@ -12,6 +11,7 @@ public class Accumulator<T> : IAccumulator<T>
 {
     public IRecordSet<T> Records { get; init; }
     public Sort Sort => Records.Sort;
+    public int Count => Records.Count;
 
     public Action<T>? Action { get; set; }
     /// <summary>
@@ -25,6 +25,7 @@ public class Accumulator<T> : IAccumulator<T>
         {
             Sort = sort,
             OnDuplicate = HandleDuplicate,
+            Action = PreProcess,
         };
     }
 
@@ -32,8 +33,12 @@ public class Accumulator<T> : IAccumulator<T>
     {
         Records = records;
     }
+    protected virtual void PreProcess(T record)
+    {
+        Action?.Invoke(record);
+    }
 
-    protected virtual int HandleDuplicate(T item, T other)
+    protected virtual int HandleDuplicate(T record, T other)
     {
         // do nothing, i.e. it's OK to omit the duplicate
         return 0;
@@ -47,9 +52,6 @@ public class Accumulator<T> : IAccumulator<T>
 
     public int AddRecord(T item)
     {
-        // pre-process
-        Action?.Invoke(item);
-
         return Records.AddRecord(item);
     }
 
@@ -59,12 +61,7 @@ public class Accumulator<T> : IAccumulator<T>
     /// </summary>
     public int AddRecords(IList<T> records)
     {
-        var data = records;
-
-        if (Action != null)
-            data.ForEach(x => Action.Invoke(x));
-
-        return Records.AddRecords(data);
+        return Records.AddRecords(records);
     }
 
     /// <summary>
@@ -73,18 +70,9 @@ public class Accumulator<T> : IAccumulator<T>
     /// </summary>
     public int AddOrderedRecords(IList<T> records)
     {
-        var data = records;
-
-        if (Action != null)
-            data.ForEach(x => Action.Invoke(x));
-
-        return Records.AddOrderedRecords(data);
+        return Records.AddOrderedRecords(records);
     }
-
     
-
-    public int Count => Records.Count;
-
     public IEnumerator<T> GetEnumerator()
     {
         return Records.GetEnumerator();

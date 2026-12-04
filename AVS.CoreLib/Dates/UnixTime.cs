@@ -6,7 +6,7 @@ using AVS.CoreLib.Enums;
 
 namespace AVS.CoreLib.Dates;
 
-[DebuggerDisplay("{Timestamp} ({Unit}, {DateTime:G})")]
+[DebuggerDisplay("{Timestamp} ({Unit}, {DateTime})")]
 [JsonConverter(typeof(UnixTimeJsonConverter))]
 public readonly record struct UnixTime(long Timestamp) : IComparable<UnixTime> //Timestamp in milliseconds
 {

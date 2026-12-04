@@ -6,11 +6,13 @@ using AVS.CoreLib.Abstractions.Enums;
 namespace AVS.CoreLib.Abstractions.Collections;
 
 /// <summary>
-/// Represents a wrapperr (adapter) over <see cref="IRecordSet{T}"/> 
+/// Accumulator is an adapter to <see cref="IRecordSet{T}"/> 
 /// provides functionallity to accumulate records when loading paged data, 
-/// preserves sort order, auto-drop dulicates when the first record in the next batch is the same as the last one in the prev batch,
-/// allows to pre-process records via <see cref="Action"/> delegate, 
-/// and filter out records when copying to array or list via <see cref="Filter"/> delegate
+/// (i) preserves sort order
+/// (ii) drops duplicates when the first record in the batch is the duplicate of the last one in the prev batch,
+/// (iii) allows to pre-process records via <see cref="Action"/> delegate, 
+/// (iv) allows to filter records via <see cref="Filter"/> delegate
+/// (NOTE output filter is applied when copying data to array or to list, not when adding records to the inner <see cref="IRecordSet{T}"/> collection) 
 /// </summary>
 public interface IAccumulator<T> : IEnumerable<T>
 {

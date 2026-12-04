@@ -4,6 +4,7 @@ using System.Diagnostics;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.Authentication
 {
+    //TODO rename to ApiCredentials
     /// <summary>
     /// Represents REST API keys 
     /// </summary>
