@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.Json.Serialization;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Extensions.Collections;
+using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.Utilities;
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 namespace AVS.CoreLib.REST.Models
@@ -71,15 +72,26 @@ namespace AVS.CoreLib.REST.Models
 
         public override string ToString()
         {
-            var headers = Headers != null && Headers.Count > 0
-                ? $"headers:{Headers.ToKeyValueString()} " 
-                : string.Empty;
-            var qs = QueryString.From(Data).ToString();
-            var authType = AuthType == AuthType.ApiKey ? " (SIGNED)" : string.Empty;
+            var qs = QueryString.From(Query).ToString();
+            var authType = AuthType == AuthType.ApiKey ? "(SIGNED)" : string.Empty;
+
+            
             var attempt = RetryAttempt > 0 ? $" [RETRY #{RetryAttempt}]" : string.Empty;
             var reqId = RequestId == null ? string.Empty : $" Req.Id #{RequestId}";
+            var headers = Headers != null && Headers.Count > 0
+                ? $" headers:{Headers.ToKeyValueString()}"
+                : string.Empty;
 
-            return $"{HttpMethod} {headers}{BaseUrl}{Path}{qs}{authType}{attempt}{reqId}".Trim();
+            var apiKeyInfo = GetApiKeyInfo();
+
+            return $"{HttpMethod} {BaseUrl}{Path}{qs}{authType}{attempt}{reqId} {apiKeyInfo}{headers}".Trim();
+        }
+
+        internal string GetApiKeyInfo()
+        {
+            var account = Account ?? ApiKeys.DEFAULT_ACCOUNT_NAME;
+            var name = AuthKey ?? "default";
+            return $"api key:{account}:{name}";
         }
     }
 }

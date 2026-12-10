@@ -283,23 +283,3 @@ namespace AVS.CoreLib.REST.Clients
         }
     }
 }
-
-
-//public struct Retry
-//{
-//    public int RetryCount;
-//    public Func<RestResponse, bool> Predicate;
-//    public int Delay;
-
-//    public Retry(Func<RestResponse, bool> predicate, int retryCount = 3, int delay = 0)
-//    {
-//        RetryCount = retryCount;
-//        Predicate = predicate;
-//        Delay = delay;
-//    }
-
-//    public static Retry When(Func<RestResponse, bool> predicate, int retryCount = 3, int delay = 0)
-//    {
-//        return new Retry(predicate, retryCount, delay);
-//    }
-//}

@@ -48,7 +48,9 @@ namespace AVS.CoreLib.REST
             //the default one HMACSHA512
             services.AddSingleton(x =>
             {
-                return new HMACSHA512Authenticator(keys);
+                var authenticator = new HMACSHA512Authenticator();
+                authenticator.Switch(keys);
+                return authenticator;
             });
             services.AddSingleton(x => (IAuthenticator)x.GetRequiredService<HMACSHA512Authenticator>());
         }
@@ -58,7 +60,9 @@ namespace AVS.CoreLib.REST
             //the default one HMACSHA512
             services.AddSingleton(x =>
             {
-                return new HMACSHA256Authenticator(keys);
+                var authenticator = new HMACSHA256Authenticator();
+                authenticator.Switch(keys);
+                return authenticator;
             });
             services.AddSingleton(x => (IAuthenticator)x.GetRequiredService<HMACSHA256Authenticator>()!);
         }

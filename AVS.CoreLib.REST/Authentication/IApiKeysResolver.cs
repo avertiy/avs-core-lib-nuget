@@ -6,7 +6,7 @@ namespace AVS.CoreLib.REST.Authentication
     /// </summary>
     public interface IApiKeysResolver
     {
-        ApiKeys GetApiKeys(string provider, string name);
+        ApiKeys GetApiKeys(string provider, string? account, string? name);
     }
 }
 

@@ -1,14 +1,11 @@
 ﻿#nullable enable
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Dates;
-using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Web;
 using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
@@ -24,16 +21,16 @@ namespace AVS.CoreLib.REST.RequestBuilders
 
     /// <summary>
     /// represent RequestMessageBuilder to build authenticated (signed) http request messages
-    /// if you need unsigned http request messages to consume public api <see cref="PublicRequestMessageBuilder"/>
+    /// <seealso cref="PublicRequestMessageBuilder"/>
     /// </summary>
     [DebuggerDisplay("{ToString()}")]
-    public class RequestMessageBuilder : IPrivateRequestMessageBuilder
+    public class RequestMessageBuilder: IPrivateRequestMessageBuilder
     {
         public bool UseTonce { get; set; }
         public bool OrderQueryStringParameters { get; set; } = true;
         public bool UseMediaTypeApplicationJson { get; set; } = true;
         public IAuthenticator Authenticator { get; }
-        //public IApiKeysResolver? ApiKeysResolver { get; set; }
+        public IApiKeysResolver? ApiKeysResolver { get; set; }
 
         public RequestMessageBuilder(IAuthenticator authenticator)
         {
@@ -45,9 +42,8 @@ namespace AVS.CoreLib.REST.RequestBuilders
             try
             {
                 OnHttpRequestMessageCreating(request);
-                var requestMessage = CreateHttpRequestMessage(request);
-                //OnHttpRequestMessageCreated(requestMessage);
-                return requestMessage;
+                var message = CreateHttpRequestMessage(request);
+                return message;
             }
             catch (Exception ex)
             {
@@ -55,19 +51,18 @@ namespace AVS.CoreLib.REST.RequestBuilders
             }
         }
 
-        //protected virtual void SetupApiKeys(IRequest request)
-        //{
-        //    if (request.AuthType == AuthType.None || ApiKeysResolver == null)
-        //        return;
+        protected ApiKeys GetApiKeys(IRequest request)
+        {
+            var keys = Authenticator.GetKeys();
 
-        //    var apiKeys = Authenticator.Keys;
+            if (keys == null || !keys.Match(request.Provider, request.Account, request.AuthKey))
+                keys = ApiKeysResolver?.GetApiKeys(request.Provider, request.Account, request.AuthKey);
 
-        //    if (apiKeys != null && apiKeys.Match(request.Provider, request.Account, request.AuthKey))
-        //        return;
+            if (keys == null)
+                throw new RestRequestException($"Unable to resolve ApiKeys for {request.Provider} account:{request.Account} key:{request.AuthKey}", request);
 
-        //    apiKeys = ApiKeysResolver.GetApiKeys(request.Provider, request.AuthKey ?? string.Empty);
-        //    Authenticator.Switch(apiKeys);
-        //}
+            return keys;
+        }
 
         protected virtual void OnHttpRequestMessageCreating(IRequest request)
         {
@@ -77,10 +72,6 @@ namespace AVS.CoreLib.REST.RequestBuilders
                 else
                     request.Query["nonce"] = NonceHelper.GetNonce().ToString();
         }
-
-        //protected virtual void OnHttpRequestMessageCreated(HttpRequestMessage requestMessage)
-        //{
-        //}
 
         protected virtual HttpRequestMessage CreateHttpRequestMessage(IRequest request)
         {
@@ -112,7 +103,6 @@ namespace AVS.CoreLib.REST.RequestBuilders
         }
 
         protected StringContent GetStringContent(string payload, Encoding encoding, string mediaType = "application/json")
-
         {
             return new StringContent(payload, encoding, mediaType);
         }
@@ -121,48 +111,12 @@ namespace AVS.CoreLib.REST.RequestBuilders
         public override string ToString()
         {
             var typeName = GetType().Name;
-            if (Authenticator.Keys != null)
-            {
-                var keyName = Authenticator.Keys.Name;
-                var pubKey = Authenticator.Keys.PublicKey.Truncate(8, TruncateOptions.CutOffTheMiddle);
-                return $"{typeName} api keys: {keyName} (PublicKey:{pubKey})";
-            }
+            var keys = Authenticator.GetKeys();
+
+            if (keys != null)
+                return $"{typeName} api key {keys.GetKeyInfo()}";
 
             return $"{typeName} api keys not set";
-        }
-    }
-
-    public static class MediaTypes
-    {
-        public const string APPLICATION_JSON = "application/json";
-        public const string FORM_URL_ENCODED = "application/x-www-form-urlencoded";
-    }
-
-    public static class HttpRequestMessageExtensions
-    {
-        /// <summary>
-        /// set headers.Accept "application/json"
-        /// </summary>
-        /// <param name="headers"></param>
-        public static void AcceptApplicationJsonContent(this HttpRequestHeaders headers)
-        {
-            headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypes.APPLICATION_JSON));
-        }
-
-        /// <summary>
-        /// when u use request.Content = new StringContent(queryString) the media type by default is text/plain
-        /// here by default media type is application/x-www-form-urlencoded
-        /// </summary>
-        public static void SetContent(this HttpRequestMessage request, string queryString, string mediaType = MediaTypes.FORM_URL_ENCODED)
-        {
-            request.Content = new StringContent(queryString, Encoding.UTF8, mediaType);
-        }
-
-        public static void SetContentAsFormUrlEncodedContent(this HttpRequestMessage request, IDictionary<string, string> data)
-        {
-            var formData = new FormUrlEncodedContent(data);
-            request.Content = formData;
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue(MediaTypes.FORM_URL_ENCODED);
         }
     }
 }

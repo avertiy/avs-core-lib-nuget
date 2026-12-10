@@ -1,131 +1,83 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Text;
-using AVS.CoreLib.Abstractions.Enums;
+using AVS.CoreLib.Abstractions.Rest;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.Authentication
 {
-
     public interface IAuthenticator
     {
-        Encoding Encoding { get; set; }
-        ApiKeys? Keys { get; }
-
-        string PublicKey { get; }
-        string? Password { get; }
+        Encoding Encoding { get; }
+        string GetSignature(string payload, ApiKeys keys, DigestFormat format = DigestFormat.Base64);
+        ApiKeys? GetKeys();
         void Switch(ApiKeys keys);
-
-        /// <summary>
-        /// sign data an returns signature hash
-        /// </summary>
-        byte[] Sign(string payload);
-
-        byte[] Sign(string payload, out byte[] bytes);
-
-        string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64);
     }
 
-    
-
-    public class Authenticator<TAlgorithm> : IAuthenticator
-        where TAlgorithm : KeyedHashAlgorithm, new()
+    public class Authenticator : IAuthenticator
     {
-        private object _lock = new();
-        public ApiKeys? Keys { get; protected set; }
+        private readonly object _lock = new();
+        private ApiKeys? _keys;
+        protected KeyedHashAlgorithm Encryptor { get; init; }
+        public Encoding Encoding { get; init; }
 
-        public string Name => Keys?.Name ?? string.Empty;
-        public string PublicKey => Keys?.PublicKey ?? string.Empty;
-        public string PrivateKey => Keys?.PrivateKey ?? string.Empty;
-        public string? Password => Keys?.Password;
-
-        public Encoding Encoding { get; set; } = Encoding.ASCII;
-        protected TAlgorithm Encryptor { get; }
-
-        public Authenticator()
+        public Authenticator(KeyedHashAlgorithm algorithm, Encoding encoding)
         {
-            Encryptor = new TAlgorithm();
+            Encryptor = algorithm;
+            Encoding = encoding;// ?? Encoding.ASCII;
         }
 
-        public Authenticator(ApiKeys keys)
+        public string GetSignature(string payload, ApiKeys keys, DigestFormat format = DigestFormat.Base64)
         {
-            Encryptor = new TAlgorithm();
-            Switch(keys);
-        }
-      
-        public void Switch(ApiKeys keys)
-        {
-            if (Keys != null && Keys.Equals(keys))
-                return;
+            var bytes = Sign(payload, keys);
 
-            Keys = keys;
-            Encryptor.Key = keys.PrivateKey == null 
-                ? []
-                : Encoding.GetBytes(keys.PrivateKey);
+            var signature = format == DigestFormat.Base64
+                ? Convert.ToBase64String(bytes)
+                : Convert.ToHexString(bytes);
+
+            return signature;
         }
 
-        protected byte[] ComputeHash(byte[] bytes)
+        protected virtual byte[] Sign(string payload, ApiKeys keys)
+        {
+            var encodedBytes = Encoding.GetBytes(payload);
+            return ComputeHash(encodedBytes, keys);
+        }
+
+        protected byte[] ComputeHash(byte[] bytes, ApiKeys keys)
         {
             lock (_lock)
             {
+                Switch(keys);
                 return Encryptor.ComputeHash(bytes);
             }
         }
 
-        public virtual byte[] Sign(string payload)
+        public void Switch(ApiKeys keys)
         {
-            var postBytes = Encoding.GetBytes(payload);
-            return ComputeHash(postBytes);
+            if (_keys != null && _keys.Equals(keys))
+                return;
+
+            _keys = keys;
+            Encryptor.Key = keys.PrivateKey == null
+                ? []
+                : Encoding.GetBytes(keys.PrivateKey);
         }
 
-        public virtual byte[] Sign(string payload, out byte[] bytes)
+        public ApiKeys? GetKeys()
         {
-            bytes = Encoding.GetBytes(payload);
-            return ComputeHash(bytes);
-        }
-
-        public string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64)
-        {
-            var bytes = Sign(payload);
-            var signature = encodingType == EncodingType.Base64
-                ? Convert.ToBase64String(bytes)
-                : Convert.ToHexString(bytes);
-            return signature;
-        }
-
-        public string GetSignature(string payload, out string encodedPayload, EncodingType encodingType = EncodingType.Base64)
-        {
-            var bytes = Sign(payload, out var payloadBytes);
-
-            if (encodingType == EncodingType.Base64)
-            {
-                encodedPayload = Convert.ToBase64String(payloadBytes);
-                return Convert.ToBase64String(bytes);
-            }
-            else
-            {
-                encodedPayload = Convert.ToHexString(payloadBytes);
-                return Convert.ToHexString(bytes);
-            }
-        }
-
-    }
-
-    public class HMACSHA512Authenticator : Authenticator<HMACSHA512>
-    {
-        public HMACSHA512Authenticator()
-        {
-        }
-        public HMACSHA512Authenticator(ApiKeys keys) : base(keys)
-        {
+            return _keys;
         }
     }
 
-    public class HMACSHA256Authenticator : Authenticator<HMACSHA256>
+
+    public class Authenticator<TAlgorithm> : Authenticator
+        where TAlgorithm : KeyedHashAlgorithm, new()
     {
-        public HMACSHA256Authenticator()
+        public Authenticator() : base(new TAlgorithm(), Encoding.ASCII)
         {
         }
-        public HMACSHA256Authenticator(ApiKeys keys) : base(keys)
+
+        public Authenticator(Encoding encoding) : base(new TAlgorithm(), encoding)
         {
         }
     }

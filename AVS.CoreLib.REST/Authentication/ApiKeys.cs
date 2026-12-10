@@ -1,6 +1,6 @@
 ﻿using System;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
+using AVS.CoreLib.Extensions;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.Authentication
 {
@@ -34,7 +34,7 @@ namespace AVS.CoreLib.REST.Authentication
         
         public override string ToString()
         {
-            return $"{nameof(ApiKeys)} {Provider}:{Name} {PublicKey}";
+            return $"{nameof(ApiKeys)} {Provider}:{Account}:{Name} {PublicKey}";
         }
 
         public override bool Equals(object? obj)
@@ -69,13 +69,14 @@ namespace AVS.CoreLib.REST.Authentication
         {
             return HashCode.Combine(Name ?? string.Empty, Provider, PublicKey, PrivateKey);
         }
-    }
 
-    /// <summary>
-    /// Represents configuration section for <see cref="ApiKeys"/>
-    /// </summary>
-    public class ApiKeysConfiguration : Collection<ApiKeys>
-    {
+        public string GetKeyInfo()
+        {
+            var account = Account ?? DEFAULT_ACCOUNT_NAME;
+            var name = Name;
+            var pubKey = PublicKey.Truncate(8, TruncateOptions.CutOffTheMiddle);
+            return $"{account}:{name} pub key: {pubKey}";
+        }
     }
 }
 

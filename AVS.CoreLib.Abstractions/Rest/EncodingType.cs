@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace AVS.CoreLib.Abstractions.Enums;
+namespace AVS.CoreLib.Abstractions.Rest;
 
 [Obsolete("Use DigestFormat enum")]
 public enum EncodingType

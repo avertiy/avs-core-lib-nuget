@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Net;
+using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
 using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Extensions.Web;
@@ -31,6 +32,7 @@ namespace AVS.CoreLib.REST.RequestBuilders
     public class HttpRequestBuilder : IHttpRequestBuilder
     {
         public IAuthenticator Authenticator { get; protected set; }
+        public IApiKeysResolver? ApiKeysResolver { get; set; }
 
         /// <summary>
         /// Gets or sets the proxy information of the <see cref="HttpWebRequest"/>
@@ -92,11 +94,15 @@ namespace AVS.CoreLib.REST.RequestBuilders
                             throw new Exception("Authenticator must be initialized");
 
                         var qs = request.Query.ToHttpQueryString() ?? string.Empty;
-                        var signature = Authenticator.Sign(qs, out var bytes);
-                        httpRequest.Headers["Key"] = Authenticator.PublicKey;
-                        httpRequest.Headers["Sign"] = signature.ToBase64String();
+
+                        var keys = GetApiKeys(request);
+                        var signature = Authenticator.GetSignature(qs, keys, DigestFormat.Base64);
+                        httpRequest.Headers["Key"] = keys.PublicKey;
+                        httpRequest.Headers["Sign"] = signature;
                         //work around for stupid .net protocol violation check
                         httpRequest.Method = "POST";
+
+                        var bytes = Authenticator.Encoding.GetBytes(qs);
                         httpRequest.WriteBytes(bytes);
                         httpRequest.Method = request.HttpMethod;
                         break;
@@ -111,12 +117,26 @@ namespace AVS.CoreLib.REST.RequestBuilders
                     break;
             }
         }
+
+        protected ApiKeys GetApiKeys(IRequest request)
+        {
+            var keys = Authenticator.GetKeys();
+
+            if (keys == null || !keys.Match(request.Provider, request.Account, request.AuthKey))
+                keys = ApiKeysResolver?.GetApiKeys(request.Provider, request.Account, request.AuthKey);
+
+            if (keys == null)
+                throw new RestRequestException($"Unable to resolve ApiKeys for {request.Provider} account:{request.Account} key:{request.AuthKey}", request);
+
+            return keys;
+        }
     }
 
     public class HttpRequestBuilder<TAuthenticator> : IHttpRequestBuilder
         where TAuthenticator : IAuthenticator
     {
         public TAuthenticator Authenticator { get; }
+        public IApiKeysResolver? ApiKeysResolver { get; set; }
 
         /// <summary>
         /// Gets or sets the proxy information of the <see cref="HttpWebRequest"/>
