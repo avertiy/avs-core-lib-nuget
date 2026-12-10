@@ -20,7 +20,20 @@ namespace AVS.CoreLib.REST.Models
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? Headers { get; set; }
-        //public Dictionary<string, object> Data { get; set; } = new();
+
+        /// <summary>
+        /// REST API provider e.g. `Binance` or `ByBit`
+        /// </summary>
+        public string Provider { get; set; } = null!;
+
+        /// <summary>
+        /// API Key Name [OPTIONAL] e.g. `read`, `spot`, `main` etc.
+        /// </summary>
+        public string? AuthKey { get; set; }
+        /// <summary>
+        /// API Account id [OPTIONAL] e.g. `main` or `trading-bot-1` etc.
+        /// </summary>
+        public string? Account { get; set; }
 
         [Obsolete("Use Query/Body instead")]
         public IParametersCollection Data => Query;

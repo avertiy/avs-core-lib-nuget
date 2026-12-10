@@ -16,7 +16,7 @@ namespace AVS.CoreLib.Extensions.Collections
         /// <returns>asc/desc - when items respectively ordered, none - when not ordered</returns>
         public static Sort GetSortOrder<T>(this IList<T> source, IComparer<T> comparer, int count = 0)
         {
-            var n = count < 2 || count + 1 > source.Count
+            var n = source.Count <= 2 || count + 1 > source.Count
                 ? source.Count
                 : count + 1;
 
@@ -29,7 +29,7 @@ namespace AVS.CoreLib.Extensions.Collections
                 if (compareResult == 0)
                 {
                     // do more iterations if sort is undefined yet
-                    if (sort == Sort.None && i + 1 < source.Count)
+                    if (sort == Sort.None && i + 2 < source.Count)
                         n++;
                     continue;
                 }

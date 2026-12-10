@@ -1,8 +1,12 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace AVS.CoreLib.Dates
 {
+    /// <summary>
+    /// Provides various utils to deal with unix time convert it to datetime etc.
+    /// </summary>
     public static class DateTimeHelper
     {
         public const long MILI_SECONDS_THRESHOLD = 9_999_999_999;
@@ -54,17 +58,21 @@ namespace AVS.CoreLib.Dates
             return time > MILI_SECONDS_THRESHOLD && time < MICRO_SECONDS_THRESHOLD;
         }
 
-        public static TimeUnit GetTimeUnit(long time)
+        /// <summary>
+        /// Determines time unit (Seconds/Milliseconds/Microseconds) gor a given timestamp
+        /// </summary>
+        public static TimeUnit GetTimeUnit(long timestamp)
         {
-            if (time > MICRO_SECONDS_THRESHOLD)
+            if (timestamp > MICRO_SECONDS_THRESHOLD)
                 return TimeUnit.Microseconds;
 
-            if (time > MILI_SECONDS_THRESHOLD)
+            if (timestamp > MILI_SECONDS_THRESHOLD)
                 return TimeUnit.Milliseconds;
 
             return TimeUnit.Seconds;
         }
 
+        [Obsolete("Use Normalize(timestamp, TimeUnit)")]
         public static long NormalizeToSeconds(long timestamp)
         {
             if (timestamp > MICRO_SECONDS_THRESHOLD)
@@ -74,6 +82,36 @@ namespace AVS.CoreLib.Dates
                 return timestamp / 1000;
 
             return timestamp;
+        }
+
+        /// <summary>
+        /// Normalizes timestamp to a given time unit
+        /// </summary>
+        public static long Normalize(long timestamp, TimeUnit timeUnit = TimeUnit.Milliseconds)
+        {
+            if (timeUnit == TimeUnit.Milliseconds)
+            {
+                if (timestamp > MICRO_SECONDS_THRESHOLD)
+                    return timestamp / 1_000;
+
+                if (timestamp > MILI_SECONDS_THRESHOLD)
+                    return timestamp;
+
+                return timestamp * 1000;
+            }
+
+            if (timeUnit == TimeUnit.Seconds)
+            {
+                if (timestamp > MICRO_SECONDS_THRESHOLD)
+                    return timestamp / 1_000_000;
+
+                if (timestamp > MILI_SECONDS_THRESHOLD)
+                    return timestamp / 1_000;
+
+                return timestamp;
+            }
+
+            throw new NotSupportedException($"TimeUnit {timeUnit} is not supported");
         }
 
         /// <summary>
@@ -116,6 +154,20 @@ namespace AVS.CoreLib.Dates
                 return Convert.ToInt64(time);
 
             return Convert.ToInt64(time *1000);
+        }
+
+        /// <summary>
+        /// Calculates an offset in milliseconds between local and server time.
+        ///  - offset > 0 => local time is ahead of server time
+        ///  - offset &lt; 0 => local time is behind server time 
+        /// </summary>
+        public static long CalcOffset(long serverTime, DateTime localTimeUtc)
+        {
+            var serverTimeInMs = Normalize(serverTime, TimeUnit.Milliseconds);
+            var responseTime = DateTime.UtcNow - localTimeUtc;
+            var localTimestamp = localTimeUtc.ToUnixTime(TimeUnit.Milliseconds);
+            var offset = localTimestamp - serverTimeInMs;
+            return offset;
         }
     }
 }

@@ -5,6 +5,7 @@ using AVS.CoreLib.Abstractions.Enums;
 #pragma warning disable CS1591
 namespace AVS.CoreLib.REST.Authentication
 {
+
     public interface IAuthenticator
     {
         Encoding Encoding { get; set; }
@@ -23,6 +24,8 @@ namespace AVS.CoreLib.REST.Authentication
 
         string GetSignature(string payload, EncodingType encodingType = EncodingType.Base64);
     }
+
+    
 
     public class Authenticator<TAlgorithm> : IAuthenticator
         where TAlgorithm : KeyedHashAlgorithm, new()
@@ -51,7 +54,7 @@ namespace AVS.CoreLib.REST.Authentication
       
         public void Switch(ApiKeys keys)
         {
-            if (Keys != null  && Keys.Equals(keys))
+            if (Keys != null && Keys.Equals(keys))
                 return;
 
             Keys = keys;
@@ -60,7 +63,7 @@ namespace AVS.CoreLib.REST.Authentication
                 : Encoding.GetBytes(keys.PrivateKey);
         }
 
-        public virtual byte[] ComputeHash(byte[] bytes)
+        protected byte[] ComputeHash(byte[] bytes)
         {
             lock (_lock)
             {
@@ -104,6 +107,7 @@ namespace AVS.CoreLib.REST.Authentication
                 return Convert.ToHexString(bytes);
             }
         }
+
     }
 
     public class HMACSHA512Authenticator : Authenticator<HMACSHA512>

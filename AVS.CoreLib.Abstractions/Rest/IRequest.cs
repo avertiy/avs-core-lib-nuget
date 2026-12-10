@@ -12,8 +12,21 @@ namespace AVS.CoreLib.Abstractions.Rest
         string BaseUrl { get; set; }
         string Path { get; set; }
         Dictionary<string, string>? Headers { get; }
-        //[Obsolete("Use Query/Body instead")]
-        //IParametersCollection Data { get; }
+
+        /// <summary>
+        /// REST API provider e.g. `Binance` or `ByBit`
+        /// </summary>
+        string Provider { get; set; }
+
+        /// <summary>
+        /// Account / sub account name or id e.g. `main` or `trading-bot-1` etc.
+        /// </summary>
+        string? Account { get; set; }
+        /// <summary>
+        /// API Key Name
+        /// </summary>
+        string? AuthKey { get; set; }
+
         IParametersCollection Query { get; }
         IParametersCollection Body { get; }
 

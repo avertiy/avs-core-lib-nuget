@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Serialization;
@@ -88,6 +89,18 @@ namespace AVS.CoreLib.REST.Models
         public T[]? DeserializeArray<T>()
         {
             return JsonHelper.DeserializeArray<T>(Content);
+        }
+        
+        public KeyedAPIResponse<T> DeserializeKeyedResponse<T>()
+        {
+            if (Content.StartsWith("{"))
+            {
+                var keyedData = JsonHelper.Deserialize<Dictionary<string, T[]>>(Content);
+                return new KeyedAPIResponse<T>(keyedData);
+            }
+
+            var arrayData = JsonHelper.DeserializeArray<T>(Content);
+            return new KeyedAPIResponse<T>(arrayData);
         }
 
         /// <summary>

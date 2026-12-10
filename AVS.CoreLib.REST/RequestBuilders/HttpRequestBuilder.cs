@@ -10,7 +10,7 @@ using AVS.CoreLib.REST.Helpers;
 namespace AVS.CoreLib.REST.RequestBuilders
 {
     /// <summary>
-    /// Build <see cref="HttpWebRequest"/> by <seealso cref="IEndpoint"/> specification
+    /// Build <see cref="HttpWebRequest"/> by <seealso cref="IRequest"/> specification
     /// if endpoint is private (require the request to be signed) uses <see cref="IAuthenticator"/> to sign the request 
     /// </summary>
     public interface IHttpRequestBuilder
@@ -26,7 +26,7 @@ namespace AVS.CoreLib.REST.RequestBuilders
     }
 
     /// <summary>
-    /// build <see cref="HttpWebRequest"/> for public/private endpoints by <see cref="IEndpoint"/> specification
+    /// build <see cref="HttpWebRequest"/> for public/private endpoints by <see cref="IRequest"/> specification
     /// </summary>
     public class HttpRequestBuilder : IHttpRequestBuilder
     {

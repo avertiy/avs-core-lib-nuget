@@ -1,16 +1,19 @@
 ﻿#nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
+using AVS.CoreLib.Dates;
 using AVS.CoreLib.Extensions;
 using AVS.CoreLib.Extensions.Web;
 using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
 using AVS.CoreLib.Utilities;
+
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 namespace AVS.CoreLib.REST.RequestBuilders
 {
@@ -23,15 +26,14 @@ namespace AVS.CoreLib.REST.RequestBuilders
     /// represent RequestMessageBuilder to build authenticated (signed) http request messages
     /// if you need unsigned http request messages to consume public api <see cref="PublicRequestMessageBuilder"/>
     /// </summary>
+    [DebuggerDisplay("{ToString()}")]
     public class RequestMessageBuilder : IPrivateRequestMessageBuilder
     {
         public bool UseTonce { get; set; }
         public bool OrderQueryStringParameters { get; set; } = true;
         public bool UseMediaTypeApplicationJson { get; set; } = true;
-        public IAuthenticator Authenticator { get; set; }
-
-        public string? Account => Authenticator?.Keys?.Name;
-        public string? PubKey => Authenticator?.Keys?.PublicKey.Truncate(5);
+        public IAuthenticator Authenticator { get; }
+        //public IApiKeysResolver? ApiKeysResolver { get; set; }
 
         public RequestMessageBuilder(IAuthenticator authenticator)
         {
@@ -44,7 +46,7 @@ namespace AVS.CoreLib.REST.RequestBuilders
             {
                 OnHttpRequestMessageCreating(request);
                 var requestMessage = CreateHttpRequestMessage(request);
-                OnHttpRequestMessageCreated(requestMessage);
+                //OnHttpRequestMessageCreated(requestMessage);
                 return requestMessage;
             }
             catch (Exception ex)
@@ -53,18 +55,32 @@ namespace AVS.CoreLib.REST.RequestBuilders
             }
         }
 
-        protected virtual void OnHttpRequestMessageCreated(HttpRequestMessage requestMessage)
-        {
-        }
+        //protected virtual void SetupApiKeys(IRequest request)
+        //{
+        //    if (request.AuthType == AuthType.None || ApiKeysResolver == null)
+        //        return;
+
+        //    var apiKeys = Authenticator.Keys;
+
+        //    if (apiKeys != null && apiKeys.Match(request.Provider, request.Account, request.AuthKey))
+        //        return;
+
+        //    apiKeys = ApiKeysResolver.GetApiKeys(request.Provider, request.AuthKey ?? string.Empty);
+        //    Authenticator.Switch(apiKeys);
+        //}
 
         protected virtual void OnHttpRequestMessageCreating(IRequest request)
         {
             if (request.AuthType == AuthType.ApiKey)
                 if (UseTonce)
-                    request.Query["tonce"] = NonceHelper.GetTonce();
+                    request.Query["tonce"] = NonceHelper.GetTonce(serverTime: DateTimeHelper.GetUnixTimestamp());
                 else
                     request.Query["nonce"] = NonceHelper.GetNonce().ToString();
         }
+
+        //protected virtual void OnHttpRequestMessageCreated(HttpRequestMessage requestMessage)
+        //{
+        //}
 
         protected virtual HttpRequestMessage CreateHttpRequestMessage(IRequest request)
         {
@@ -101,6 +117,19 @@ namespace AVS.CoreLib.REST.RequestBuilders
             return new StringContent(payload, encoding, mediaType);
         }
 
+
+        public override string ToString()
+        {
+            var typeName = GetType().Name;
+            if (Authenticator.Keys != null)
+            {
+                var keyName = Authenticator.Keys.Name;
+                var pubKey = Authenticator.Keys.PublicKey.Truncate(8, TruncateOptions.CutOffTheMiddle);
+                return $"{typeName} api keys: {keyName} (PublicKey:{pubKey})";
+            }
+
+            return $"{typeName} api keys not set";
+        }
     }
 
     public static class MediaTypes

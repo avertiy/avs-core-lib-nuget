@@ -3,8 +3,9 @@ using AVS.CoreLib.Abstractions.Rest;
 
 namespace AVS.CoreLib.REST.Types
 {
+    /*
     /// <summary>
-    /// todo remove as the RestClient and related stuff became obsolete
+    /// ApiEndpoint, RestClient and related stuff became obsolete
     /// </summary>
     public struct ApiEndpoint : IEndpoint
     {
@@ -12,8 +13,6 @@ namespace AVS.CoreLib.REST.Types
         public string Url { get; }
         public string Method { get; set; }
         public AuthType AuthType { get; set; }
-
-        // public Dictionary<string, object> Data { get; set; }
 
         public ApiEndpoint(string url)
         {
@@ -56,4 +55,5 @@ namespace AVS.CoreLib.REST.Types
             return $"{Method} {Url}{Command} ({AuthType})";
         }
     }
+    */
 }
