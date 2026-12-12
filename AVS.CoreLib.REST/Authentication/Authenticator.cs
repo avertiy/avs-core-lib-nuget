@@ -52,15 +52,15 @@ namespace AVS.CoreLib.REST.Authentication
             }
         }
 
-        public void Switch(ApiKeys keys)
+        public virtual void Switch(ApiKeys key)
         {
-            if (_keys != null && _keys.Equals(keys))
+            if (_keys != null && _keys.Match(key.Provider, key.Account, key.Name))
                 return;
 
-            _keys = keys;
-            Encryptor.Key = keys.PrivateKey == null
+            _keys = key;
+            Encryptor.Key = key.PrivateKey == null
                 ? []
-                : Encoding.GetBytes(keys.PrivateKey);
+                : Encoding.GetBytes(key.PrivateKey);
         }
 
         public ApiKeys? GetKeys()

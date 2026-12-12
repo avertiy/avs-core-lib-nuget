@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace AVS.CoreLib.BootstrapTools;
-
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 public interface IStartup
 {
     void RegisterServices(IServiceCollection services);
@@ -27,6 +27,7 @@ public class Startup<TStartupService> : IStartup where TStartupService : class, 
     protected virtual string ENVIRONMENT { get; set; } = "dev";
     protected virtual bool IsDevelopment => ENVIRONMENT is "dev" or "development";
     protected bool CustomUserSecretsEnabled { get; set; } = true;
+    protected bool UseScopedStartupService { get; set; } = false;
 
     private IConfiguration? _configuration;
     protected IConfiguration Configuration => _configuration ??= SetupConfiguration(new ConfigurationBuilder());
@@ -37,7 +38,16 @@ public class Startup<TStartupService> : IStartup where TStartupService : class, 
         services.AddSingleton(Configuration);
         services.AddOptions();
         AddLogging(services);
-        services.AddSingleton<TStartupService>();
+        AddAppServices(services);
+    }
+
+
+    protected virtual void AddAppServices(IServiceCollection services)
+    {
+        if (UseScopedStartupService)
+            services.AddScoped<TStartupService>();
+        else
+            services.AddSingleton<TStartupService>();
     }
 
     public virtual void ConfigureServices(IServiceProvider sp)
@@ -46,7 +56,17 @@ public class Startup<TStartupService> : IStartup where TStartupService : class, 
 
     public virtual IStartupService? GetStartupService(IServiceProvider sp)
     {
-        return sp.GetRequiredService<TStartupService>();
+        if (UseScopedStartupService)
+        {
+            using (var scope = sp.CreateScope())
+            {
+                return scope.ServiceProvider.GetRequiredService<TStartupService>();
+            }
+        }
+        else
+        {
+            return sp.GetRequiredService<TStartupService>();
+        }
     }
 
     /// <summary>
@@ -87,3 +107,5 @@ public class Startup<TStartupService> : IStartup where TStartupService : class, 
     }
 
 }
+
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

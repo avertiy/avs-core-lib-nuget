@@ -8,9 +8,13 @@ namespace AVS.CoreLib.REST.Authentication
     /// Represents REST API keys (credentials)
     /// </summary>
     [DebuggerDisplay("{ToString()}")]
-    public class ApiKeys
+    public record class ApiKeys
     {
         public const string DEFAULT_ACCOUNT_NAME = "main";
+        /// <summary>
+        /// Use `*` as explicit and safe alternative to null values 
+        /// </summary>
+        public const string ANY_KEY = "*";
 
         /// <summary>
         /// API provider e.g. `Binance`, `ByBit` etc.  
@@ -37,21 +41,27 @@ namespace AVS.CoreLib.REST.Authentication
             return $"{nameof(ApiKeys)} {Provider}:{Account}:{Name} {PublicKey}";
         }
 
-        public override bool Equals(object? obj)
+        /// <summary>
+        /// Match by provider, if account/name are not null will check them as well
+        /// </summary>
+        public bool Match(string provider, string? account, string? name)
         {
-            return obj is ApiKeys other && Equals(other);
+            if (Provider != provider)
+                return false;
+
+            if (account != null && Account != account && account != ANY_KEY)
+                return false;
+
+            if (name != null && Name != name && name != ANY_KEY)
+                return false;
+
+            return true;
         }
 
-        protected bool Equals(ApiKeys other)
-        {
-            return Account == other.Account
-                && Name == other.Name
-                && Provider == other.Provider
-                && PublicKey == other.PublicKey
-                && PrivateKey == other.PrivateKey;
-        }
-
-        public bool Match(string provider, string? account = null, string? name = null)
+        /// <summary>
+        /// Match by provider, account and key name
+        /// </summary>
+        public bool StrictMatch(string provider, string? account, string? name)
         {
             if (Provider != provider)
                 return false;
@@ -59,7 +69,7 @@ namespace AVS.CoreLib.REST.Authentication
             if (Account != (account ?? DEFAULT_ACCOUNT_NAME))
                 return false;
 
-            if (name != null && Name != name)
+            if (Name != name)
                 return false;
 
             return true;

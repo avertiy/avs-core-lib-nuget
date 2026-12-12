@@ -30,11 +30,17 @@ namespace AVS.CoreLib.REST.RequestBuilders
         public bool OrderQueryStringParameters { get; set; } = true;
         public bool UseMediaTypeApplicationJson { get; set; } = true;
         public IAuthenticator Authenticator { get; }
-        public IApiKeysResolver? ApiKeysResolver { get; set; }
+        public IApiKeysResolver? ApiKeysResolver { get; }
 
         public RequestMessageBuilder(IAuthenticator authenticator)
         {
             Authenticator = authenticator;
+        }
+
+        public RequestMessageBuilder(IAuthenticator authenticator, IApiKeysResolver keysResolver)
+        {
+            Authenticator = authenticator;
+            ApiKeysResolver = keysResolver;
         }
 
         public HttpRequestMessage Build(IRequest request)

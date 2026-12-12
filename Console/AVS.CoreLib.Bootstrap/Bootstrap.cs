@@ -38,13 +38,13 @@ namespace AVS.CoreLib.BootstrapTools
         ///     });
         /// </code>
         /// </summary>
-        public static IServiceProvider ConfigureServices(Action<IServiceCollection> configure)
+        public static IServiceProvider ConfigureServices(Action<IServiceCollection> configure, bool validateScopes = true)
         {
             try
             {
                 var services = new ServiceCollection();
                 configure(services);
-                return services.BuildServiceProvider();
+                return services.BuildServiceProvider(validateScopes);
             }
             catch (Exception ex)
             {
@@ -76,7 +76,7 @@ namespace AVS.CoreLib.BootstrapTools
                 var services = new ServiceCollection();
                 services.AddSingleton<TStartupService>();
                 register.Invoke(services);
-                IServiceProvider serviceProvider = services.BuildServiceProvider();
+                IServiceProvider serviceProvider = services.BuildServiceProvider(validateScopes:true);
                 configure?.Invoke(serviceProvider);
                 startupService = serviceProvider.GetRequiredService<TStartupService>();
             }
@@ -107,7 +107,7 @@ namespace AVS.CoreLib.BootstrapTools
         /// };
         /// </code>
         public static IServiceProvider UseStartup<TStartup>(string[]? args = null,
-            Action<IServiceProvider>? action = null) where TStartup : IStartup, new()
+            Action<IServiceProvider>? action = null, bool validateScopes = true) where TStartup : IStartup, new()
         {
             IServiceProvider serviceProvider;
             var startup = new TStartup();
@@ -116,7 +116,7 @@ namespace AVS.CoreLib.BootstrapTools
 
                 var services = new ServiceCollection();
                 startup.RegisterServices(services);
-                serviceProvider = services.BuildServiceProvider();
+                serviceProvider = services.BuildServiceProvider(validateScopes);
                 startup.ConfigureServices(serviceProvider);
                 action?.Invoke(serviceProvider);
 

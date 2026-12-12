@@ -9,10 +9,14 @@ namespace AVS.CoreLib.Dates
     /// </summary>
     public static class DateTimeHelper
     {
+        public const int SECONDS_IN_DAY = 86_400;
+        public const int THREE_MONTHS_IN_SECONDS = 86_400 * 91;
+        public const int ONE_MONTH_IN_SECONDS = 86_400 * 30;
+        public const int ONE_WEEK_IN_SECONDS = 86_400 * 7;
+
         public const long MILI_SECONDS_THRESHOLD = 9_999_999_999;
         public const long MICRO_SECONDS_THRESHOLD = 9_999_999_999_999;
-        public const int SECONDS_IN_DAY = 86_400; 
-
+        
         public static DateTime ParseUtcDateTime(string dateTime, string format = "yyyy-MM-dd HH:mm:ss")
         {
             return DateTime.SpecifyKind(DateTime.ParseExact(dateTime, format,

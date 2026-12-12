@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Net;
-using System.Text;
 using AVS.CoreLib.Abstractions.Rest;
-using AVS.CoreLib.Extensions.Collections;
 using AVS.CoreLib.Extensions.Web;
 using AVS.CoreLib.REST.Authentication;
 using AVS.CoreLib.REST.Extensions;
@@ -42,12 +40,15 @@ namespace AVS.CoreLib.REST.RequestBuilders
         public bool UseTonce { get; set; }
         public bool OrderQueryStringParameters { get; set; }
 
-        /// <summary>
-        /// 
-        /// </summary>
         public HttpRequestBuilder(IAuthenticator authenticator)
         {
             Authenticator = authenticator;
+        }
+
+        public HttpRequestBuilder(IAuthenticator authenticator, IApiKeysResolver keysResolver)
+        {
+            Authenticator = authenticator;
+            ApiKeysResolver = keysResolver;
         }
 
         public HttpWebRequest Build(IRequest request)

@@ -188,7 +188,8 @@ namespace AVS.CoreLib.Json
             }catch(JsonException ex)
             {
                 var str = ex.ToString();
-                throw;
+                if (str.Length > 0)
+                    throw;
             }
         }
 

@@ -89,9 +89,9 @@ namespace AVS.CoreLib.REST.Models
 
         internal string GetApiKeyInfo()
         {
-            var account = Account ?? ApiKeys.DEFAULT_ACCOUNT_NAME;
-            var name = AuthKey ?? "default";
-            return $"api key:{account}:{name}";
+            var account = Account ?? ApiKeys.ANY_KEY;
+            var name = AuthKey ?? ApiKeys.ANY_KEY;
+            return $"api key:{account}/{name}";
         }
     }
 }
