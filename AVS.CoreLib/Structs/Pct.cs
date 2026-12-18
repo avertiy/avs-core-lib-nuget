@@ -13,7 +13,7 @@ namespace AVS.CoreLib.Structs;
 /// Pct means fraction representation e.g. 0.1 means 10% 
 /// </summary>
 [JsonConverter(typeof(PctJsonConverter))]
-[DebuggerDisplay("Pct {ToString()}")]
+[DebuggerDisplay("Pct {ToString()} (exact value: {GetRawValue()}")]
 [Obsolete("Use Percent struct")]
 public struct Pct : IComparable<decimal>, IComparable<Pct>, IFormattable
 {
@@ -42,7 +42,7 @@ public struct Pct : IComparable<decimal>, IComparable<Pct>, IFormattable
     /// <summary>
     /// returns an exact fraction value e.g. 0.2525218 (stored internally) => 0.2525218
     /// </summary>
-    public decimal GetExactValue() => _value;
+    public decimal GetRawValue() => _value;
 
     public Pct(decimal value)
     {

@@ -11,7 +11,7 @@ namespace AVS.CoreLib.Structs;
 /// Represents a decimal wrapper
 /// Allows to deal with a rounded decimal value, at the same time preserving an exact value for calculations
 /// </summary>
-[DebuggerDisplay("{Value:G29} ({_value:G29})")]
+[DebuggerDisplay("DecNumber {Value} (raw value:{GetRawValue()})")]
 [JsonConverter(typeof(DecNumberJsonConverter))]
 public struct DecNumber : IComparable<decimal>, IComparable<DecNumber>, IFormattable
 {
@@ -28,7 +28,7 @@ public struct DecNumber : IComparable<decimal>, IComparable<DecNumber>, IFormatt
         set => _value = value;
     }
 
-    public decimal GetExactValue() => _value;
+    public decimal GetRawValue() => _value;
 
     public static implicit operator decimal(DecNumber number) => number._value;
     public static implicit operator DecNumber(decimal value) => new(value);

@@ -25,8 +25,7 @@ public struct Ratio : IComparable<decimal>, IComparable<Ratio>, IFormattable
     }
 
     /// <summary>
-    /// initializes a new instance of the <see cref="Percent"/> struct with the specified fraction value.
-    /// e.g. 0.2525 => new Percent(0.2525) which is 25.25%
+    /// initializes a new instance of the <see cref="Ratio"/> struct with the specified value.
     /// </summary>
     public Ratio(decimal ratio)
     {
@@ -35,7 +34,7 @@ public struct Ratio : IComparable<decimal>, IComparable<Ratio>, IFormattable
 
 
     /// <summary>
-    /// implicit conversion from fraction decimal to Percent e.g. 0.2525 => new Percent(0.2525) which is 25.25%
+    /// implicit conversion from fraction decimal to Ratio e.g. 0.2525 => new Ratio(0.2525)
     /// </summary>
     public static implicit operator Ratio(decimal ratio)
     {

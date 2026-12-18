@@ -168,12 +168,18 @@ namespace AVS.CoreLib.Json
         /// Helps to ensure deserialization was correct
         /// (current implementation validates only enum properties)
         /// </summary>
-        public static void ValidateDeserialization<T>(this T[] data, string jsonText, IList<KeyValue> mappings, int count = 10) where T : class
+        public static void ValidateDeserialization<T>(this T[] data, string jsonText, IList<KeyValue> mappings, int count = 10, string property = "data") where T : class
         {
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(jsonText);
-                var dataNode = doc.RootElement.GetProperty("data");
+
+                var dataNode = doc.RootElement.ValueKind switch
+                {
+                    JsonValueKind.Object => doc.RootElement.GetProperty(property),// get data array by property e.g. {"data": [...]};
+                    JsonValueKind.Array => doc.RootElement,
+                    _ => throw new JsonException("JSON Object or Array expected"),
+                };
 
                 var n = Math.Min(count, data.Length);
                 var type = typeof(T);
@@ -185,6 +191,7 @@ namespace AVS.CoreLib.Json
                     var jsonElement = dataNode[i];
                     jsonElement.Validate(type, props, item, mappings);
                 }
+
             }catch(JsonException ex)
             {
                 var str = ex.ToString();

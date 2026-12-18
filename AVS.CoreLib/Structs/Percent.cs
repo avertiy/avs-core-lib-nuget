@@ -184,6 +184,8 @@ public class PercentJsonConverter : JsonConverter<Percent>
             // otherwise treat as a normal fraction representation where 1 => 100% 
             return new Percent(decimal.Parse(str));
         }
+        else if (reader.TokenType == JsonTokenType.Null)
+            return new Percent();
         else if (reader.TokenType == JsonTokenType.StartObject)
         {
             while (reader.Read())

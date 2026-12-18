@@ -11,7 +11,7 @@ namespace AVS.CoreLib.Structs;
 /// Allows to deal with a rounded to 2-3 digits value, preserving an exact value for precise calculations
 /// </summary>
 [JsonConverter(typeof(MoneyJsonConverter))]
-[DebuggerDisplay("{ToString()}")]
+[DebuggerDisplay("Money {ToString()}")]
 public struct Money : IComparable<decimal>, IComparable<Money>, IComparable<DecNumber>, IFormattable
 {
     private decimal _value;
@@ -27,7 +27,7 @@ public struct Money : IComparable<decimal>, IComparable<Money>, IComparable<DecN
         set => _value = value;
     }
 
-    public decimal GetExactValue() => _value;
+    public decimal GetRawValue() => _value;
 
     public static implicit operator decimal(Money number) => number._value;
     public static implicit operator DecNumber(Money number) => number._value;
@@ -56,7 +56,6 @@ public struct Money : IComparable<decimal>, IComparable<Money>, IComparable<DecN
 
     public decimal Abs() => _value.Abs();
 
-    //public decimal Pct(decimal mean) => _value.Pct(mean);
     public override int GetHashCode() => _value.GetHashCode();
 
     public override string ToString() => Value.ToString("C2");
@@ -73,12 +72,14 @@ public struct Money : IComparable<decimal>, IComparable<Money>, IComparable<DecN
     public static decimal operator *(Money a, Money b) => (a._value * b._value);
     public static Money operator *(Money a, Percent b) => new(a._value * b.GetExactValue());
     public static Money operator *(Money a, decimal b) => new(a._value * b);
+    public static Money operator *(Money a, DecNumber b) => new(a._value * b.GetRawValue());
     public static Money operator *(Money a, int b) => new(a._value * b);
     public static Money operator *(decimal a, Money b) => a * b._value;
 
 
     public static decimal operator /(Money a, Money b) => (a._value / b._value);
     public static decimal operator /(Money a, Percent b) => (a._value / b.GetExactValue());
+    public static Money operator /(Money a, DecNumber b) => new(a._value / b.GetRawValue());
     public static Money operator /(Money a, decimal b) => new(a._value / b);
     public static Money operator /(Money a, int b) => new(a._value / b);
     public static decimal operator /(decimal a, Money b) => a / b._value;
@@ -107,7 +108,7 @@ public struct Money : IComparable<decimal>, IComparable<Money>, IComparable<DecN
 
     public int CompareTo(DecNumber other)
     {
-        return _value.CompareTo(other.GetExactValue());
+        return _value.CompareTo(other.GetRawValue());
     }
 }
 
@@ -125,6 +126,9 @@ public class MoneyJsonConverter : JsonConverter<Money>
 
             return new Money(decimal.Parse(str!, NumberStyles.Number | NumberStyles.AllowExponent));
         }
+
+        if (reader.TokenType == JsonTokenType.Null)
+            return new Money();
 
         return new Money(reader.GetDecimal());
     }
